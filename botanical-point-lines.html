@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Botanical Point-Lines Studio</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -110,7 +110,7 @@
 <body>
 <a id="home" href="index.html">&larr; Menu</a>
 <div id="badge">Lily &middot; Point-Lines</div>
-<canvas id="gl"></canvas>
+<canvas id="gl" aria-label="3D flower scene"></canvas>
 <nav id="ui" aria-label="Flower selector">
   <button class="pill active" data-flower="lily">Lily</button>
   <button class="pill" data-flower="rose">Rose</button>
@@ -128,6 +128,10 @@
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
 const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+if (!gl) {
+  cv.insertAdjacentHTML('afterend', '<div style="padding:24px;text-align:center;color:#fff;background:#000">This page needs WebGL. Your browser does not support it, or it is turned off.</div>');
+  throw new Error('WebGL not available');
+}
 
 let _s = 20261110;
 function seedRng(s = 20261110) { _s = s >>> 0; }

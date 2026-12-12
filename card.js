@@ -10,40 +10,41 @@
     position: fixed; top: 16px; right: 16px; z-index: 12;
     width: min(250px, calc(100vw - 32px));
     max-height: 46vh; overflow: auto;
-    padding: 16px 18px 12px;
-    border-radius: 14px;
-    background: linear-gradient(158deg, #fffaf2, #f2e6d5);
+    padding: 20px 22px 16px;
+    border-radius: 16px;
+    background: linear-gradient(158deg, #ffffff 0%, #fff7ec 52%, #f1e4d2 100%);
     color: #3b2c26;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.55) inset;
     transform: rotate(-1.2deg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     text-align: left;
   }
   #card .to {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.22em;
     text-transform: uppercase; color: #a3705a;
   }
   #card .to [contenteditable] {
     display: inline-block; min-width: 34px;
-    border-bottom: 1px dashed rgba(163, 112, 90, 0.45);
+    border-bottom: 1px solid rgba(163, 112, 90, 0.35);
   }
   #card .msg {
-    margin: 9px 0 12px;
-    font: italic 400 14px/1.6 Georgia, "Times New Roman", serif;
+    margin: 10px 0 14px;
+    font: italic 400 15px/1.75 Georgia, "Times New Roman", serif;
+    color: #3b2c26;
     white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
-    min-height: 22px;
+    min-height: 24px;
   }
   #card .from {
     font: italic 12px/1.4 Georgia, serif; color: #8a6b5c;
     text-align: right; border-top: 1px solid rgba(163, 112, 90, 0.25);
-    padding-top: 7px;
+    padding-top: 9px; margin-top: 6px;
   }
   #card [contenteditable] {
     outline: none; border-radius: 6px; cursor: text;
-    transition: background 0.15s ease, box-shadow 0.15s ease;
+    transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
   #card [contenteditable]:hover { background: rgba(163, 112, 90, 0.08); }
-  #card [contenteditable]:focus { background: rgba(163, 112, 90, 0.12); box-shadow: 0 0 0 1px rgba(163, 112, 90, 0.25); }
+  #card [contenteditable]:focus { background: rgba(163, 112, 90, 0.12); box-shadow: 0 0 0 1px rgba(163, 112, 90, 0.3); }
   #cardMsg:empty:before { content: attr(data-ph); opacity: 0.45; }
   #cardFrom { display: inline-block; min-width: 54px; text-align: left; }
   #cardFrom:empty:before { content: attr(data-ph); opacity: 0.45; }

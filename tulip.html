@@ -15,13 +15,17 @@
 </head>
 <body>
 <a id="home" href="index.html">&larr; Menu</a>
-<canvas id="gl"></canvas>
+<canvas id="gl" aria-label="Field of animated tulips"></canvas>
 <div id="hint">Drag to orbit &middot; Scroll to zoom &middot; Space to pause</div>
 <script>
 
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
 const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+if (!gl) {
+  cv.insertAdjacentHTML('afterend', '<div style="padding:24px;text-align:center;color:#fff;background:#000">This page needs WebGL. Your browser does not support it, or it is turned off.</div>');
+  throw new Error('WebGL not available');
+}
 
 let _s = 20261110;
 function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
@@ -302,6 +306,7 @@ function buildScene() {
     put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
     made++;
   }
+  surfSamples.length = 0;
 }
 buildScene();
 
