@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Botanical Flowers</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100%;
+    background: #f4e8d8;
+  }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #3b2c26;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255, 250, 242, 0.9), transparent 62%),
+      linear-gradient(180deg, #fffdf8, #f2e6d5);
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.25rem, 3.6vw, 1.9rem);
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+    color: #3b2c26;
+  }
+  p {
+    margin: 0 0 38px;
+    max-width: 34ch;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #8a6b5c;
+    text-align: center;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 430px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 17px 20px;
+    border: 1px solid rgba(163, 112, 90, 0.28);
+    border-radius: 14px;
+    color: #3b2c26;
+    text-decoration: none;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.02rem;
+    background: linear-gradient(158deg, #fffaf2, #f2e6d5);
+    box-shadow: 0 10px 24px rgba(120, 80, 60, 0.14);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  a:hover, a:focus-visible {
+    border-color: rgba(163, 112, 90, 0.6);
+    box-shadow: 0 16px 34px rgba(120, 80, 60, 0.22);
+    transform: translateY(-2px) rotate(-0.6deg);
+    outline: none;
+  }
+  a span.note {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #a3705a;
+    text-transform: uppercase;
+  }
+  footer {
+    margin-top: 42px;
+    font-size: 0.75rem;
+    color: #a08b7f;
+    text-align: center;
+  }
+  @media (max-width: 520px) {
+    body { padding: 36px 16px; }
+    a { padding: 14px 16px; font-size: 0.95rem; }
+    a span.note { font-size: 0.62rem; letter-spacing: 0.12em; }
+  }
+</style>
+</head>
+<body>
+  <h1>3D Botanical Flowers</h1>
+  <p>Point-line flowers drawn in the browser. Pick a page below.</p>
+  <ul>
+    <li>
+      <a href="bouquet.html">
+        Build Your Bouquet
+        <span class="note">pick &middot; card &middot; save</span>
+      </a>
+    </li>
+    <li>
+      <a href="botanical-point-lines.html">
+        Botanical Point-Lines
+        <span class="note">7 flowers</span>
+      </a>
+    </li>
+    <li>
+      <a href="tulip.html">
+        Tulip Point-Lines
+        <span class="note">tulips</span>
+      </a>
+    </li>
+    <li>
+      <a href="pinkblue.html">
+        Pink &amp; Blue Lily Garden
+        <span class="note">butterflies</span>
+      </a>
+    </li>
+  </ul>
+  <footer>Move the mouse, drag to orbit, scroll to zoom, press Space to pause.</footer>
+</body>
+</html>
