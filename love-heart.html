@@ -1,24 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-scene="love-heart">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Love Heart &mdash; I Love You in Many Languages</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Love Heart | Bloomline</title>
+<!-- shown when a link is shared: run `node address.mjs https://your-address` once the site has one -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloomline">
+<meta property="og:title" content="Someone sent you flowers">
+<meta property="og:description" content="Open the link to see them bloom and read the card.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A bouquet of glowing flowers and the words: Someone sent you flowers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Kalam&family=Mukta:wght@400;600&family=Rozha+One&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="scene.css">
 <style>
-  html,body{margin:0;height:100%;background:#0a0407;overflow:hidden}
-  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
-  canvas#gl:active{cursor:grabbing}
-  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 44% 46% at 50% 47%,rgba(255,96,164,.22),rgba(255,70,138,.07) 52%,transparent 76%);mix-blend-mode:screen;z-index:1}
-  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(4,1,3,.55) 100%);z-index:2}
-  #home{position:fixed;top:14px;left:14px;z-index:10;padding:7px 14px;border:1px solid rgba(255,205,225,.16);border-radius:999px;background:rgba(20,8,14,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,225,236,.75);font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:none;transition:all .2s ease}
-  #home:hover,#home:focus-visible{color:#fff;background:rgba(255,190,215,.14);border-color:rgba(255,205,225,.4)}
-  #hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:8;max-width:calc(100vw - 24px);color:rgba(255,215,230,.55);font:11.5px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.05em;text-align:center;background:rgba(14,6,10,.55);border:1px solid rgba(255,205,225,.12);border-radius:999px;padding:6px 14px;pointer-events:none}
+  body::after{content:"";position:fixed;left:var(--stage-x,0);top:var(--stage-y,0);width:var(--stage-w,100%);height:var(--stage-h,100%);pointer-events:none;background:radial-gradient(ellipse 44% 46% at 50% 47%,rgba(255,96,164,.22),rgba(255,70,138,.07) 52%,transparent 76%);mix-blend-mode:screen;z-index:1}
+  body::before{content:"";position:fixed;left:var(--stage-x,0);top:var(--stage-y,0);width:var(--stage-w,100%);height:var(--stage-h,100%);pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(4,1,3,.55) 100%);z-index:2}
 </style>
+<script src="embed.js"></script>
+<script src="stage.js"></script>
+<script src="lang.js"></script>
+<script src="ne.js"></script>
 </head>
 <body>
-<a id="home" href="index.html">&larr; Menu</a>
+<h1 class="sr">Love Heart</h1>
+<a id="home" href="index.html">&larr; Bloomline</a>
 <canvas id="gl" aria-label="A rotating light pink 3D heart made of I love you written in many languages"></canvas>
-<div id="hint">Drag to orbit &middot; Scroll to zoom &middot; Space pause &middot; R replay</div>
 <script>
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
@@ -32,41 +46,117 @@ let _s = 20261218;
 function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 
-// ---------- heart shape ----------
+// ---------- the heart: a solid, rounded shape ----------
+/* The outline is filled like a balloon: solve the "soap film" equation inside
+   it (zero at the edge, bulging in the middle) and take the root for the depth.
+   That gives full lobes, a real dimple at the top and sides that roll round to
+   the back. The words are laid out flat and wrapped over it. */
+const MID = 0.03, RINGS = 34, AROUND = 208, DEPTH = 0.62;
 const HEART = (() => {
-  const N = 240, poly = new Float32Array(N * 2);
-  for (let i = 0; i < N; i++) {
-    const a = i / N * TAU, s = Math.sin(a), c = Math.cos(a);
-    poly[i * 2] = 16 * s * s * s / 17 * 1.14;
-    poly[i * 2 + 1] = (13 * c - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17 + 0.15;
+  // the outline, in even steps, with a point exactly at the dimple and the tip
+  const half = [], M = 4000;
+  let len = 0, px = 0, py = 0;
+  for (let i = 0; i <= M; i++) {
+    const a = i / M * Math.PI, s = Math.sin(a);
+    const x = 16 * s * s * s / 17 * 1.14;
+    const y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17 + 0.15;
+    if (i) len += Math.hypot(x - px, y - py);
+    half.push([x, y, len]); px = x; py = y;
   }
-  function inside(x, y) {
-    let c = false;
-    for (let i = 0, j = N - 1; i < N; j = i++) {
-      const xi = poly[i * 2], yi = poly[i * 2 + 1], xj = poly[j * 2], yj = poly[j * 2 + 1];
-      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+  const rim = [], H = AROUND / 2;
+  for (let i = 0, k = 0; i <= H; i++) {
+    while (k < M && half[k][2] < len * i / H) k++;
+    rim[i] = [half[k][0], half[k][1]];
+    if (i && i < H) rim[AROUND - i] = [-half[k][0], half[k][1]];
+  }
+  // the curve ends in a needle, so round the tip
+  for (let pass = 0; pass < 60; pass++) for (let i = H - 9; i <= H + 9; i++) {
+    const k = 0.5 * (1 - Math.abs(i - H) / 10);
+    for (const q of [0, 1]) rim[i][q] += ((rim[i - 1][q] + rim[i + 1][q]) / 2 - rim[i][q]) * k;
+  }
+  const count = 1 + RINGS * AROUND, X = new Float64Array(count), Y = new Float64Array(count);
+  Y[0] = MID;
+  const at = (r, a) => r ? 1 + (r - 1) * AROUND + (a + AROUND) % AROUND : 0;
+  for (let r = 1; r <= RINGS; r++) {
+    const k = Math.sin(r / RINGS * Math.PI / 2); // closer together where the side is steep
+    for (let a = 0; a < AROUND; a++) { X[at(r, a)] = rim[a][0] * k; Y[at(r, a)] = MID + (rim[a][1] - MID) * k; }
+  }
+  const tri = [];
+  for (let a = 0; a < AROUND; a++) {
+    tri.push(0, at(1, a + 1), at(1, a));
+    for (let r = 1; r < RINGS; r++) tri.push(at(r, a), at(r, a + 1), at(r + 1, a), at(r, a + 1), at(r + 1, a + 1), at(r + 1, a));
+  }
+
+  // soap film: finite elements, solved with conjugate gradients
+  const from = [], to = [], w = [], diag = new Float64Array(count), load = new Float64Array(count);
+  for (let i = 0; i < tri.length; i += 3) {
+    const t = [tri[i], tri[i + 1], tri[i + 2]];
+    const area = Math.abs((X[t[1]] - X[t[0]]) * (Y[t[2]] - Y[t[0]]) - (X[t[2]] - X[t[0]]) * (Y[t[1]] - Y[t[0]])) / 2 || 1e-12;
+    for (let k = 0; k < 3; k++) {
+      const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3];
+      const cot = ((X[a] - X[c]) * (X[b] - X[c]) + (Y[a] - Y[c]) * (Y[b] - Y[c])) / (4 * area);
+      from.push(a); to.push(b); w.push(cot); diag[a] += cot; diag[b] += cot; load[a] += area / 3;
     }
-    return c;
   }
-  function dist(x, y) {
-    let m = 1e9;
-    for (let i = 0; i < N; i++) {
-      const dx = poly[i * 2] - x, dy = poly[i * 2 + 1] - y, d = dx * dx + dy * dy;
-      if (d < m) m = d;
+  const inner = 1 + (RINGS - 1) * AROUND;
+  const u = new Float64Array(count), res = load.slice(), dir = new Float64Array(count), out = new Float64Array(count);
+  res.fill(0, inner);
+  let rz = 0;
+  for (let i = 0; i < inner; i++) { dir[i] = res[i] / diag[i]; rz += res[i] * dir[i]; }
+  for (let step = 0; step < 500 && rz > 1e-13; step++) {
+    for (let i = 0; i < count; i++) out[i] = diag[i] * dir[i];
+    for (let e = 0; e < w.length; e++) { out[from[e]] -= w[e] * dir[to[e]]; out[to[e]] -= w[e] * dir[from[e]]; }
+    let dq = 0; for (let i = 0; i < inner; i++) dq += dir[i] * out[i];
+    const al = rz / dq; let next = 0;
+    for (let i = 0; i < inner; i++) { u[i] += al * dir[i]; res[i] -= al * out[i]; next += res[i] * res[i] / diag[i]; }
+    for (let i = 0; i < inner; i++) dir[i] = res[i] / diag[i] + next / rz * dir[i];
+    rz = next;
+  }
+  const Z = new Float64Array(count);
+  for (let i = 0; i < inner; i++) Z[i] = DEPTH * Math.sqrt(Math.max(0, 4 * u[i]));
+
+  // where each point lies on the flat sheet of words: partly by the way over the curve
+  const SX = new Float64Array(count), SY = new Float64Array(count);
+  let reach = 0;
+  for (let a = 0; a < AROUND; a++) {
+    let flat = 0, over = 0, was = 0;
+    const dx = rim[a][0], dy = rim[a][1] - MID, l = Math.hypot(dx, dy) || 1;
+    for (let r = 1; r <= RINGS; r++) {
+      const i = at(r, a), step = Math.hypot(X[i] - X[was], Y[i] - Y[was]);
+      flat += step; over += Math.hypot(step, Z[i] - Z[was]); was = i;
+      const s = flat + (over - flat) * 0.6;
+      SX[i] = dx / l * s; SY[i] = dy / l * s;
+      reach = Math.max(reach, Math.abs(SX[i]), Math.abs(SY[i]));
     }
-    return Math.sqrt(m);
   }
-  let D = 0;
-  for (let x = -1.1; x <= 1.1; x += 0.04) for (let y = -0.9; y <= 0.9; y += 0.04) {
-    if (inside(x, y)) { const d = dist(x, y); if (d > D) D = d; }
+
+  // smooth normals, shared across the edge so front and back meet cleanly
+  const NX = new Float64Array(count), NY = new Float64Array(count), NZ = new Float64Array(count);
+  for (let i = 0; i < tri.length; i += 3) {
+    const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]];
+    const ax = X[b] - X[a], ay = Y[b] - Y[a], az = Z[b] - Z[a], bx = X[c] - X[a], by = Y[c] - Y[a], bz = Z[c] - Z[a];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    for (const v of [a, b, c]) { NX[v] += nx; NY[v] += ny; NZ[v] += nz; }
   }
-  return { poly, N, inside, dist, D };
+  for (let i = 0; i < count; i++) {
+    if (i >= inner) NZ[i] = 0;
+    const l = Math.hypot(NX[i], NY[i], NZ[i]) || 1;
+    NX[i] /= l; NY[i] /= l; NZ[i] /= l;
+  }
+  // 8 numbers a point: place, normal, spot on the sheet
+  const verts = [], faces = [];
+  for (const side of [1, -1]) for (let i = 0; i < count; i++) {
+    verts.push(X[i] * side, Y[i], Z[i] * side, NX[i] * side, NY[i], NZ[i] * side, SX[i] / reach * 0.49 + 0.5, SY[i] / reach * 0.49 + 0.5);
+  }
+  for (const base of [0, count]) for (let i = 0; i < tri.length; i += 3) {
+    const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]];
+    const turn = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]) > 0;
+    faces.push(base + a, base + (turn ? b : c), base + (turn ? c : b));
+  }
+  return { verts: new Float32Array(verts), faces: new Uint16Array(faces), reach,
+    edge: rim.map((_, a) => [SX[at(RINGS, a)], SY[at(RINGS, a)]]) };
 })();
-const THICK = 0.46;
-function puff(x, y) {
-  const d = HEART.dist(x, y);
-  return THICK * Math.pow(Math.min(1, d / HEART.D), 0.56);
-}
 
 // ---------- "I love you" phrases ----------
 const PHRASES = [
@@ -81,222 +171,289 @@ const PHRASES = [
   '\u0623\u062d\u0628\u0643', '\u05d0\u05e0\u05d9 \u05d0\u05d5\u05d4\u05d1 \u05d0\u05d5\u05ea\u05da',
   '\u092e\u0948\u0902 \u0924\u0941\u092e\u0938\u0947 \u092a\u094d\u092f\u093e\u0930 \u0915\u0930\u0924\u093e \u0939\u0942\u0901',
   '\u092e\u0948\u0902 \u0924\u0941\u092e\u0938\u0947 \u092a\u094d\u092f\u093e\u0930 \u0915\u0930\u0924\u0940 \u0939\u0942\u0901',
-  '\u0aae\u0a48\u0a02 \u0a24\u0a41\u0a39\u0a3e\u0a28\u0a42\u0a02 \u0a2a\u0a3f\u0a06\u0a30 \u0a15\u0a30\u0a26\u0a3e \u0a39\u0a3e\u0a02',
+  '\u0a2e\u0a48\u0a02 \u0a24\u0a41\u0a39\u0a3e\u0a28\u0a42\u0a02 \u0a2a\u0a3f\u0a06\u0a30 \u0a15\u0a30\u0a26\u0a3e \u0a39\u0a3e\u0a02',
   '\u6211\u7231\u4f60', '\u6211\u611b\u4f60', '\u611b\u3057\u3066\u308b', '\u597d\u304d\u3060\u3088',
   '\uc0ac\ub791\ud574', '\uc0ac\ub791\ud574\uc694',
   '\u0e09\u0e31\u0e19\u0e23\u0e31\u0e01\u0e40\u0e18\u0e2d', '\u0e09\u0e31\u0e19\u0e01\u0e47\u0e23\u0e31\u0e01\u0e40\u0e18\u0e2d'
 ];
-const FONT = '700 64px Georgia, "Times New Roman", "Noto Serif", "Yu Mincho", "SimSun", "Songti SC", "Nanum Myeongjo", "Nirmala UI", "Leelawadee UI", "Malgun Gothic", serif';
-const off = document.createElement('canvas'), octx = off.getContext('2d', { willReadFrequently: true });
-function samplePhrase(str, dy = 2) {
-  const F = 64, H = 128;
-  octx.font = FONT;
-  const w = Math.max(8, Math.ceil(octx.measureText(str).width) + 8);
-  off.width = w; off.height = H;
-  octx.font = FONT; octx.fillStyle = '#000'; octx.fillRect(0, 0, w, H);
-  octx.fillStyle = '#fff'; octx.textAlign = 'center'; octx.textBaseline = 'middle';
-  octx.fillText(str, w / 2, H / 2 + 3);
-  const d = octx.getImageData(0, 0, w, H).data, pts = [];
-  for (let y = 0; y < H; y += dy) for (let x = 0; x < w; x++) {
-    const ink = d[(y * w + x) * 4] / 255;
-    if (ink > 0.16) pts.push([(x + 1 - w / 2) / F, (H / 2 + 3 - y - 1) / F, Math.pow(ink, 0.7)]);
-  }
-  return { pts, w: (w - 8) / F };
-}
-const samples = PHRASES.map(s => samplePhrase(s));
+const FONT = 'Georgia, "Times New Roman", "Noto Serif", "Yu Mincho", "SimSun", "Songti SC", "Nanum Myeongjo", "Nirmala UI", "Leelawadee UI", "Malgun Gothic", serif';
 
-// ---------- fill the heart with rows of phrases ----------
-const PINK = [[1.0, 0.66, 0.84], [1.0, 0.75, 0.89], [0.97, 0.58, 0.80], [1.0, 0.82, 0.91], [0.95, 0.52, 0.76], [1.0, 0.70, 0.86], [1.0, 0.95, 0.985]];
-const FRONT = [];
-function rowSpans(y) {
-  const out = []; let start = null;
-  for (let x = -1.12; x <= 1.12; x += 0.004) {
-    const inH = HEART.inside(x, y);
-    if (inH && start === null) start = x;
-    else if (!inH && start !== null) { out.push([start, x - 0.004]); start = null; }
+/* The sheet of words. Red holds the letters, green how light each phrase is,
+   blue marks the large line in the middle. */
+function sheet(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const unit = size * 0.49 / HEART.reach; // pixels for one unit on the heart
+  g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  const big = Math.round(0.25 * unit);
+  g.font = '700 ' + big + 'px ' + FONT;
+  const bw = g.measureText(PHRASES[0]).width, bx = (size - bw) / 2, by = size / 2 + big * 0.24;
+  g.fillStyle = 'rgb(255,255,255)';
+  g.fillText(PHRASES[0], bx, by);
+  const px = Math.round(0.086 * unit), row = px * 1.24;
+  const font = k => { g.font = '700 ' + (px * k).toFixed(1) + 'px ' + FONT; };
+  font(1);
+  const wide = PHRASES.map(p => g.measureText(p).width);
+  const hole = [bx - px * 0.55, bx + bw + px * 0.55, by - big * 0.74, by + big * 0.25];
+
+  /* the free stretches of one row: inside the outline for the whole height of
+     the letters, a little in from the edge, and clear of the middle line */
+  const edge = HEART.edge.map(([x, y]) => [size / 2 + x * unit, size / 2 - y * unit]);
+  function stretches(y) {
+    let free = [[0, size]];
+    const keep = list => {
+      const next = [];
+      for (const [a, b] of free) for (const [c, d] of list) if (Math.min(b, d) - Math.max(a, c) > px * 0.8) next.push([Math.max(a, c), Math.min(b, d)]);
+      free = next;
+    };
+    for (const h of [-0.75, -0.3, 0.2]) {
+      const cut = [], at = y + h * px;
+      edge.forEach(([x, q], i) => {
+        const [x2, q2] = edge[(i + 1) % edge.length];
+        if (q > at !== q2 > at) cut.push(x + (at - q) / (q2 - q) * (x2 - x));
+      });
+      cut.sort((m, n) => m - n);
+      const list = [];
+      for (let i = 0; i + 1 < cut.length; i += 2) list.push([cut[i] + px * 0.3, cut[i + 1] - px * 0.3]);
+      keep(list);
+    }
+    if (y - px * 0.7 < hole[3] && y + px * 0.15 > hole[2]) keep([[0, hole[0]], [hole[1], size]]);
+    return free;
   }
-  if (start !== null) out.push([start, 1.12]);
-  return out.filter(s => s[1] - s[0] > 0.03);
-}
-let prevIdx = -1;
-// big English "I love you" in the middle so everyone can read it; nearby phrases leave a clear gap around it
-const CENTER = { cy: 0.022, s: 0.165, col: [1, 0.96, 0.98], ph: samplePhrase(PHRASES[0], 1) };
-const cBoxW = CENTER.ph.w * CENTER.s / 2 + 0.045;
-let cHi = -9, cLo = 9;
-for (const p of CENTER.ph.pts) { cHi = Math.max(cHi, p[1]); cLo = Math.min(cLo, p[1]); }
-const cBoxTop = CENTER.cy + cHi * CENTER.s + 0.026, cBoxBot = CENTER.cy + cLo * CENTER.s - 0.026;
-for (let y = 0.84; y > -0.72; y -= 0.082) {
-  const s = 0.070 * (0.95 + rand() * 0.09);
-  const rowHit = y + 0.75 * s > cBoxBot && y - 0.3 * s < cBoxTop;
-  for (const [x0, x1] of rowSpans(y)) {
-    const spanW = x1 - x0;
-    let cursor = x0 - rand() * 0.06, guard = 0;
-    while (cursor < x1 && guard++ < 40) {
-      let idx = 0, ph, tries = 0;
-      do {
-        idx = (rand() * samples.length) | 0;
-        ph = samples[idx];
-        tries++;
-      } while ((idx === prevIdx || ph.w * s > spanW * 2.2) && tries < 14);
-      prevIdx = idx;
-      const w = ph.w * s, cx = cursor + w / 2;
-      if (rowHit && cx - w / 2 < cBoxW && cx + w / 2 > -cBoxW) {
-        cursor = Math.max(cursor + w + s * 0.42, cBoxW + s * 0.35);
-        continue;
-      }
-      const col = PINK[rand() < 0.08 ? 6 : (rand() * 6) | 0];
-      const bright = 0.90 + rand() * 0.10;
-      for (const [ux, uy, ink] of ph.pts) {
-        const gx = cx + ux * s, gy = y + uy * s;
-        if (!HEART.inside(gx, gy)) continue;
-        const v = bright * Math.min(1, ink * 1.35);
-        FRONT.push([gx, gy, puff(gx, gy), clamp(col[0] * v), clamp(col[1] * v), clamp(col[2] * v), 1]);
-      }
-      cursor += w + s * (0.42 + rand() * 0.30);
+  const rows = [];
+  for (let y = hole[2] - px * 0.2; y > 0; y -= row) rows.push(y);
+  for (let y = hole[3] + px * 0.78; y < size; y += row) rows.push(y);
+  const beside = Math.max(1, Math.round((hole[3] - hole[2]) / row));
+  for (let i = 0; i < beside; i++) rows.push(hole[2] + (hole[3] - hole[2]) * (i + 0.5) / beside + px * 0.3);
+
+  const recent = [];
+  for (const y of rows) for (const [x0, x1] of stretches(y)) {
+    // whole phrases only: add them while they fit, then stretch the row to its edges
+    const line = [], room = x1 - x0, gap = px * 0.5;
+    let used = -gap;
+    for (let tries = 0; tries < 60; tries++) {
+      const i = (rand() * PHRASES.length) | 0;
+      if (recent.includes(i) || used + gap + wide[i] > room * 1.04) continue;
+      line.push(i); used += gap + wide[i];
+      recent.push(i); if (recent.length > 9) recent.shift();
+    }
+    if (!line.length) { // a narrow end: the shortest phrase, made to fit
+      const i = wide.indexOf(Math.min(...wide));
+      if (room < wide[i] * 0.55) continue;
+      line.push(i); used = wide[i];
+    }
+    const k = Math.max(0.55, Math.min(1.16, room / used));
+    font(k);
+    const spare = room - used * k, between = line.length > 1 ? spare / (line.length - 1) : 0;
+    let x = line.length > 1 ? x0 : x0 + spare / 2;
+    for (const i of line) {
+      g.fillStyle = 'rgb(255,' + ((40 + rand() * 190) | 0) + ',0)';
+      g.fillText(PHRASES[i], x, y);
+      x += (wide[i] + gap) * k + between;
     }
   }
-}
-for (const [ux, uy, ink] of CENTER.ph.pts) {
-  const gx = ux * CENTER.s, gy = CENTER.cy + uy * CENTER.s;
-  if (!HEART.inside(gx, gy)) continue;
-  const v = Math.min(1, ink * 1.35);
-  FRONT.push([gx, gy, puff(gx, gy), CENTER.col[0] * v, CENTER.col[1] * v, CENTER.col[2] * v, 1.45]);
-}
-if (FRONT.length > 300000) {
-  for (let i = FRONT.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0, t = FRONT[i]; FRONT[i] = FRONT[j]; FRONT[j] = t; }
-  FRONT.length = 300000;
-}
-
-// ---------- sparkle targets ----------
-const SPARK = [];
-for (let i = 0; i < 66; i++) {
-  let x, y;
-  do { x = rand() * 2.3 - 1.15; y = rand() * 1.9 - 0.95; } while (!HEART.inside(x, y));
-  SPARK.push([x, y, puff(x, y) + 0.05]);
-}
-for (let i = 0; i < 44; i++) {
-  let dx, dy, dz, l;
-  do { dx = rand() * 2 - 1; dy = rand() * 2 - 1; dz = rand() * 2 - 1; l = dx * dx + dy * dy + dz * dz; } while (l > 1 || l < 0.02);
-  l = Math.sqrt(l); dx /= l; dy /= l; dz /= l;
-  const r = 1.15 + rand() * 1.25;
-  SPARK.push([dx * r * 1.12, dy * r * 0.82, dz * r * 0.6]);
-}
-
-// ---------- particle buffers (13 floats: pos3, col3, seed4, start3) ----------
-function startPos() {
-  let dx, dy, dz, l;
-  do { dx = rand() * 2 - 1; dy = rand() * 2 - 1; dz = rand() * 2 - 1; l = dx * dx + dy * dy + dz * dz; } while (l > 1 || l < 0.02);
-  l = Math.sqrt(l); dx /= l; dy /= l; dz /= l;
-  const r = 1.2 + rand() * 1.7;
-  return [dx * r * 1.05, dy * r * 0.70, dz * r * 0.38 - 0.85];
-}
-const TB = [], SB = [];
-function pushPt(arr, x, y, z, r, g, b, size, delay, swirl, phase) {
-  const s = startPos();
-  arr.push(x, y, z, r, g, b, phase, size, delay, swirl, s[0], s[1], s[2]);
-}
-for (const p of FRONT) {
-  const sz = p[6] || 1;
-  pushPt(TB, p[0], p[1], p[2], p[3], p[4], p[5], (0.88 + rand() * 0.06) * sz, rand() * 0.9, 0.7 + rand() * 1.5, rand());
-  pushPt(TB, -p[0], p[1], -p[2], p[3], p[4], p[5], (0.88 + rand() * 0.06) * sz, rand() * 0.9, 0.7 + rand() * 1.5, rand());
-}
-for (const p of SPARK) {
-  const sz = rand() < 0.14 ? 1.35 + rand() * 0.65 : 0.55 + rand() * rand() * 0.95;
-  pushPt(SB, p[0], p[1], p[2], 1, 0.88, 0.94, sz, rand() * 1.1, 1.0 + rand() * 1.6, rand());
+  return { c, g };
 }
 
 // ---------- WebGL ----------
-const VS = `
-attribute vec3 aPos, aCol, aDir;
-attribute vec4 aSeed;
+const COMMON = `
+precision highp float;
 uniform mat3 uR;
-uniform mediump float uT, uMode;
-uniform float uIntro, uF, uAsp, uPs, uSizeMul;
-varying vec4 vC;
-varying vec3 vQ, vSeed;
-void main(){
-  float p = clamp((uIntro - aSeed.z) / 1.5, 0.0, 1.0);
-  float e = 1.0 - pow(1.0 - p, 3.0);
-  vec3 st = aDir;
-  float ang = (1.0 - e) * aSeed.w;
-  float ca = cos(ang), sa = sin(ang);
-  st = vec3(ca * st.x - sa * st.z, st.y, sa * st.x + ca * st.z);
-  vec3 pos = mix(st, aPos, e);
-  pos *= 1.0 + 0.014 * sin(uT * 0.9 + aSeed.x * 6.2831);
-  pos += 0.0008 * e * vec3(sin(uT * 1.7 + aSeed.x * 40.0), cos(uT * 1.5 + aSeed.x * 57.0), sin(uT * 1.3 + aSeed.x * 33.0));
-  vec3 q = uR * pos;
-  float w = 6.5 - q.z;
-  gl_Position = vec4(q.x * uF / uAsp, q.y * uF, 0.0, w);
-  gl_PointSize = uPs * aSeed.y * uSizeMul * 6.5 / w * (1.0 + 0.75 * (1.0 - e));
-  float side = step(0.0, aPos.z) * 2.0 - 1.0;
-  float vis = mix(smoothstep(-0.02, 0.12, side * uR[2][2]), 1.0, step(0.5, uMode));
-  vC = vec4(aCol, smoothstep(0.0, 0.10, p) * vis * (1.0 + 0.65 * (1.0 - e)));
-  vQ = q; vSeed = aSeed.xyz;
+uniform float uT, uIntro, uF, uAsp, uBeat;
+vec4 place(vec3 q) { return vec4(q.x * uF / uAsp, q.y * uF, ((6.5 - q.z) * 13.0 - 52.5) / 8.0, 6.5 - q.z); }
+`;
+const HEART_VS = COMMON + `
+attribute vec3 aPos, aNor;
+attribute vec2 aUv;
+uniform float uLift;
+varying vec3 vP, vN;
+varying vec2 vUv;
+void main() {
+  vec3 q = uR * ((aPos + aNor * uLift) * uBeat);
+  vP = q; vN = uR * aNor; vUv = aUv;
+  gl_Position = place(q);
 }`;
-const FS = `
-precision mediump float;
-varying vec4 vC;
-varying vec3 vQ, vSeed;
-uniform float uT, uMode, uBeamPos, uBeamAmp; // uMode is declared in the vertex shader too
+/* One surface, drawn once as the body and then again in thin layers for the
+   raised letters. uLayer is -1 for the body and 0 to 1 up the letters. */
+const HEART_FS = `
+precision highp float;
+varying vec3 vP, vN;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform float uLayer, uShow, uBeamPos, uBeamAmp;
+uniform mat3 uR;
 uniform vec3 uBeamDir;
-void main(){
-  vec2 pc = gl_PointCoord * 2.0 - 1.0;
-  vec2 q = vec2(pc.x, -pc.y);
-  float bd = dot(vQ, uBeamDir) - uBeamPos;
-  float beam = uBeamAmp * exp(-bd * bd * 170.0);
-  float a; vec3 col = vC.rgb;
-  if (uMode < 0.5) {
-    float r = length(pc);
-    a = smoothstep(1.0, 0.15, r) * vC.a * 0.105;
-    if (a < 0.008) discard;
-    a *= 1.0 + beam * 2.4;
-    col = mix(col, vec3(1.0, 0.93, 0.97), clamp(beam * 1.8, 0.0, 1.0)) * (1.0 + beam * 3.0);
+float hash(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+// a studio: one large soft lamp, one strip and a low pink bounce
+vec3 studio(vec3 r) {
+  float lamp = smoothstep(0.55, 0.80, dot(r, normalize(vec3(-0.55, 0.70, 0.55))));
+  float strip = smoothstep(0.10, 0.02, abs(r.x - 0.62)) * smoothstep(-0.5, 0.1, r.y) * smoothstep(0.98, 0.6, r.y) * step(0.0, r.z + 0.3);
+  float low = smoothstep(0.1, -0.9, r.y);
+  return vec3(1.0, 0.90, 0.94) * lamp * 0.85 + vec3(1.0, 0.70, 0.82) * strip * 0.45 + vec3(0.65, 0.08, 0.32) * low * 0.35;
+}
+void main() {
+  if (hash(vUv * 420.0) > uShow) discard;
+  vec3 n = normalize(vN), v = normalize(vec3(0.0, 0.0, 6.5) - vP);
+  vec3 key = normalize(vec3(-0.45, 0.65, 0.62));
+  float facing = max(dot(n, v), 0.0);
+  float rim = pow(1.0 - facing, 3.0);
+  float dif = max(dot(n, key), 0.0);
+  float wrap = max((dot(n, key) + 0.45) / 1.45, 0.0);
+  float bd = dot(vP, uBeamDir) - uBeamPos;
+  float beam = uBeamAmp * exp(-bd * bd * 60.0);
+  vec4 ink = texture2D(uTex, vUv);
+  vec3 half_ = normalize(key + v);
+  vec3 col; float a = 1.0;
+  if (uLayer < 0.0) {
+    // the letters shade the body on the side away from the lamp
+    vec3 kl = key * uR; // the lamp seen from the heart
+    float side = vN.z * uR[2][2] + vN.x * uR[0][2] + vN.y * uR[1][2] < 0.0 ? -1.0 : 1.0;
+    vec2 off = vec2(kl.x * side, kl.y) * 0.0042;
+    float shade = max(texture2D(uTex, vUv + off).r, texture2D(uTex, vUv + off * 0.5).r);
+    vec3 base = mix(vec3(0.30, 0.004, 0.085), vec3(0.72, 0.03, 0.22), wrap);
+    col = base * (0.16 + 1.05 * wrap) * (1.0 - 0.62 * shade);
+    col += studio(reflect(-v, n)) * (0.34 + 0.66 * rim) * (1.0 - 0.55 * shade) * 0.85;
+    col += vec3(1.0, 0.30, 0.56) * rim * 0.55;
+    col += vec3(1.0, 0.35, 0.58) * beam * 0.40;
   } else {
-    float tw = 0.5 + 0.5 * sin(uT * (0.8 + 2.6 * fract(vSeed.x * 7.31)) + vSeed.x * 40.0);
-    tw = pow(tw, 4.5) * 1.6 + 0.20;
-    float ax = abs(q.x), ay = abs(q.y);
-    float rayH = exp(-ay * 26.0) * max(0.0, 1.0 - ax);
-    float rayV = exp(-ax * 26.0) * max(0.0, 1.0 - ay);
-    float core = exp(-length(q) * 9.0);
-    a = (rayH * rayH + rayV * rayV) * 1.3 + core * core * 0.9;
-    a *= tw * vC.a * (1.0 + beam * 2.5);
-    if (a < 0.004) discard;
-    col = mix(vec3(1.0, 0.72, 0.84), vec3(1.0, 0.97, 0.99), clamp(core + beam, 0.0, 1.0));
+    a = smoothstep(0.38, 0.62, ink.r);
+    if (a < 0.03) discard;
+    float tint = ink.g / max(ink.r, 0.01), big = smoothstep(0.4, 0.8, ink.b / max(ink.r, 0.01));
+    vec3 paint = mix(mix(vec3(0.98, 0.42, 0.64), vec3(1.0, 0.83, 0.90), tint), vec3(1.0, 0.97, 0.98), big);
+    float top = step(0.99, uLayer);
+    float spec = pow(max(dot(n, half_), 0.0), 60.0);
+    col = paint * (0.22 + 0.92 * wrap) * mix(0.34 + 0.30 * uLayer, 1.0, top);
+    col += (spec * 0.55 + studio(reflect(-v, n)) * 0.22) * top;
+    col += vec3(1.0, 0.45, 0.66) * rim * 0.35;
+    col += vec3(1.0, 0.86, 0.92) * beam * (0.35 + 0.4 * top);
   }
-  gl_FragColor = vec4(col, a);
+  gl_FragColor = vec4(pow(min(col, 1.0), vec3(0.88)), a);
 }`;
-function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
-const prog = gl.createProgram();
-gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-gl.linkProgram(prog);
-if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-gl.useProgram(prog);
-const loc = {};
-for (const n of ['aPos', 'aCol', 'aSeed', 'aDir']) loc[n] = gl.getAttribLocation(prog, n);
-const U = {};
-for (const n of ['uR', 'uT', 'uIntro', 'uF', 'uAsp', 'uPs', 'uSizeMul', 'uMode', 'uBeamPos', 'uBeamAmp', 'uBeamDir']) U[n] = gl.getUniformLocation(prog, n);
-
-function buf(arr) {
-  const b = gl.createBuffer();
+/* dots that fly in and become the heart, and the sparkles around it */
+const DOT_VS = COMMON + `
+attribute vec3 aPos, aFrom;
+attribute vec4 aSeed; // phase, size, delay, swirl
+uniform float uPs, uSpark;
+varying float vA, vPhase;
+void main() {
+  float p = clamp((uIntro - aSeed.z) / 1.5, 0.0, 1.0), e = 1.0 - pow(1.0 - p, 3.0);
+  float ang = (1.0 - e) * aSeed.w, c = cos(ang), s = sin(ang);
+  vec3 q = uR * (mix(vec3(c * aFrom.x - s * aFrom.z, aFrom.y, s * aFrom.x + c * aFrom.z), aPos, e) * uBeat);
+  gl_Position = place(q);
+  gl_PointSize = uPs * aSeed.y * 6.5 / (6.5 - q.z) * (uSpark > 0.5 ? 10.0 : 1.0 + 0.8 * (1.0 - e));
+  vA = smoothstep(0.0, 0.1, p) * (uSpark > 0.5 ? 1.0 : 1.0 - smoothstep(2.1, 3.0, uIntro));
+  vPhase = aSeed.x;
+}`;
+const DOT_FS = `
+precision highp float;
+uniform float uSpark, uT;
+varying float vA, vPhase;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  if (uSpark < 0.5) {
+    float a = smoothstep(1.0, 0.2, length(q)) * vA * 0.55;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(vec3(1.0, 0.45, 0.68), vec3(1.0, 0.86, 0.93), fract(vPhase * 7.0)), a);
+    return;
+  }
+  float tw = pow(0.5 + 0.5 * sin(uT * (0.8 + 2.6 * fract(vPhase * 7.31)) + vPhase * 40.0), 4.5) * 1.6 + 0.2;
+  vec2 k = abs(q);
+  float h = exp(-k.y * 26.0) * max(0.0, 1.0 - k.x), w = exp(-k.x * 26.0) * max(0.0, 1.0 - k.y), core = exp(-length(q) * 9.0);
+  float a = ((h * h + w * w) * 1.3 + core * core * 0.9) * tw * vA;
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(mix(vec3(1.0, 0.72, 0.84), vec3(1.0, 0.97, 0.99), core), a);
+}`;
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}, A = {};
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; U[n] = gl.getUniformLocation(p, n); }
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i--;) { const n = gl.getActiveAttrib(p, i).name; A[n] = gl.getAttribLocation(p, n); }
+  return { p, U, A };
+}
+const solid = program(HEART_VS, HEART_FS), dots = program(DOT_VS, DOT_FS);
+function store(kind, data) { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; }
+const meshBuf = store(gl.ARRAY_BUFFER, HEART.verts), faceBuf = store(gl.ELEMENT_ARRAY_BUFFER, HEART.faces);
+function use(prog, b, stride, parts) {
+  gl.useProgram(prog.p);
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-  return { b, n: arr.length / 13 };
+  for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+  for (const [name, size, at] of parts) {
+    if (prog.A[name] === undefined) continue;
+    gl.enableVertexAttribArray(prog.A[name]);
+    gl.vertexAttribPointer(prog.A[name], size, gl.FLOAT, false, stride * 4, at * 4);
+  }
 }
-const B = { text: buf(TB), spark: buf(SB) };
-function bind(o) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, o.b);
-  const S = 52;
-  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
-  gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, S, 12);
-  gl.enableVertexAttribArray(loc.aSeed); gl.vertexAttribPointer(loc.aSeed, 4, gl.FLOAT, false, S, 24);
-  gl.enableVertexAttribArray(loc.aDir); gl.vertexAttribPointer(loc.aDir, 3, gl.FLOAT, false, S, 40);
+
+const words = sheet(Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)));
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, words.c);
+gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const sharper = gl.getExtension('EXT_texture_filter_anisotropic'); // keeps the words clear on the sides
+if (sharper) gl.texParameterf(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+
+/* dots: random spots on the surface, mostly on letters. 10 numbers each. */
+function away(r, x, y, z, back) {
+  let dx, dy, dz, l;
+  do { dx = rand() * 2 - 1; dy = rand() * 2 - 1; dz = rand() * 2 - 1; l = dx * dx + dy * dy + dz * dz; } while (l > 1 || l < 0.02);
+  l = Math.sqrt(l);
+  return [dx / l * r * x, dy / l * r * y, dz / l * r * z - back];
 }
+const flying = [], sparks = [];
+{
+  const V = HEART.verts, F = HEART.faces, size = words.c.width, ink = words.g.getImageData(0, 0, size, size).data;
+  const areas = new Float32Array(F.length / 3);
+  let total = 0;
+  for (let k = 0; k < areas.length; k++) {
+    const [a, b, c] = [F[k * 3] * 8, F[k * 3 + 1] * 8, F[k * 3 + 2] * 8];
+    const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
+    total += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    areas[k] = total;
+  }
+  const spot = () => {
+    const want = rand() * total;
+    let lo = 0, hi = areas.length - 1;
+    while (lo < hi) { const m = lo + hi >> 1; if (areas[m] < want) lo = m + 1; else hi = m; }
+    let p = rand(), q = rand();
+    if (p + q > 1) { p = 1 - p; q = 1 - q; }
+    const [a, b, c] = [F[lo * 3] * 8, F[lo * 3 + 1] * 8, F[lo * 3 + 2] * 8], out = [];
+    for (let i = 0; i < 8; i++) out.push(V[a + i] * (1 - p - q) + V[b + i] * p + V[c + i] * q);
+    return out;
+  };
+  for (let n = 0, tries = 0; n < 60000 && tries < 400000; tries++) {
+    const s = spot(), x = Math.min(size - 1, s[6] * size | 0), y = Math.min(size - 1, (1 - s[7]) * size | 0);
+    if (ink[(y * size + x) * 4] < 128 && rand() > 0.06) continue;
+    flying.push(s[0] + s[3] * 0.02, s[1] + s[4] * 0.02, s[2] + s[5] * 0.02, rand(), 0.8 + rand() * 0.7, rand() * 0.9, 0.7 + rand() * 1.5, ...away(1.2 + rand() * 1.7, 1.05, 0.7, 0.38, 0.85));
+    n++;
+  }
+  for (let i = 0; i < 96; i++) {
+    let place;
+    if (i < 40) { const s = spot(); place = [s[0] + s[3] * 0.05, s[1] + s[4] * 0.05, s[2] + s[5] * 0.05]; }
+    else place = away(1.2 + rand() * 1.25, 1.12, 0.82, 0.9, 0);
+    sparks.push(...place, rand(), rand() < 0.14 ? 1.35 + rand() * 0.65 : 0.5 + rand() * rand() * 0.95, 0.6 + rand() * 1.1, 1 + rand() * 1.6, ...away(1.2 + rand() * 1.7, 1.05, 0.7, 0.38, 0.85));
+  }
+}
+const D = { flying: { b: store(gl.ARRAY_BUFFER, new Float32Array(flying)), n: flying.length / 10 }, sparks: { b: store(gl.ARRAY_BUFFER, new Float32Array(sparks)), n: sparks.length / 10 } };
+words.c.width = words.c.height = 1; // free the sheet, the graphics card has it now
 
 let W, H;
 function resize() {
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+  W = Stage.w; H = Stage.h;
   cv.width = W * DPR; cv.height = H * DPR;
   gl.viewport(0, 0, cv.width, cv.height);
 }
@@ -327,11 +484,30 @@ addEventListener('wheel', e => {
 }, { passive: false });
 let paused = false, t = 0, introT = 0, last = performance.now();
 addEventListener('keydown', e => {
+  if (e.target.isContentEditable || e.target.tagName === 'BUTTON') return; // typing on the card
   if (e.key === ' ') { paused = !paused; e.preventDefault(); }
   else if (e.key === 'r' || e.key === 'R') { introT = 0; paused = false; }
 });
 
 const BEAM = (() => { const x = 0.80, y = 0.58, z = 0.12, l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; })();
+const LAYERS = 10, RAISED = 0.019;
+
+// how far the heart has turned by itself: slower while the front or back can be
+// read, quicker past the sides
+const turned = s => s * 0.36 - 0.36 * Math.sin(s * 0.72);
+/* the time nearest to `s` when the heart faces the viewer, for the picture */
+function facing(s) {
+  const full = Math.PI * 2, aim = Math.round((turned(s) + orbit.yaw) / full) * full + 0.16 - orbit.yaw - mouse.x * 0.2;
+  let lo = (aim - 1) / 0.36, hi = (aim + 1) / 0.36;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (turned(m) < aim) lo = m; else hi = m; }
+  return lo;
+}
+
+// two soft beats, then a rest
+function beat(s) {
+  const c = s % 1.5, hit = at => { const d = (c - at) / 0.085; return Math.exp(-d * d); };
+  return 1 + 0.022 * hit(0.18) + 0.013 * hit(0.44);
+}
 
 function frameLoop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -341,42 +517,64 @@ function frameLoop(now) {
   orbit.yaw += (orbit.tYaw - orbit.yaw) * 0.12;
   orbit.pitch += (orbit.tPitch - orbit.pitch) * 0.12;
 
-  const ay = t * 0.30 + orbit.yaw + mouse.x * 0.20;
-  const ax = Math.sin(t * 0.23) * 0.07 + orbit.pitch + mouse.y * 0.12;
+  const ay = turned(t) + orbit.yaw + mouse.x * 0.20;
+  const ax = 0.05 + Math.sin(t * 0.23) * 0.07 + orbit.pitch + mouse.y * 0.12;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
-  const asp = cv.width / cv.height;
-  const baseF = 6.1 * Math.min(1, asp / 1.26);
-
+  const asp = cv.width / cv.height, f = 6.1 * Math.min(1, asp / 1.26) * zoom.cur;
   const cyc = t % 6.0;
-  const beamOn = introT > 2.0 && cyc < 1.5;
-  const sweep = -1.35 + 2.7 * (cyc / 1.5);
 
   gl.viewport(0, 0, cv.width, cv.height);
   gl.clearColor(0.036, 0.014, 0.026, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.disable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.depthMask(true);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  const shared = o => {
+    gl.uniformMatrix3fv(o.U.uR, false, R);
+    gl.uniform1f(o.U.uT, t); gl.uniform1f(o.U.uIntro, introT);
+    gl.uniform1f(o.U.uAsp, asp); gl.uniform1f(o.U.uF, f);
+    gl.uniform1f(o.U.uBeat, introT > 3 ? beat(t) : 1);
+  };
 
-  gl.uniformMatrix3fv(U.uR, false, R);
-  gl.uniform1f(U.uT, t);
-  gl.uniform1f(U.uIntro, introT);
-  gl.uniform1f(U.uAsp, asp);
-  gl.uniform1f(U.uF, baseF * zoom.cur);
-  gl.uniform1f(U.uPs, Math.max(1.2, baseF * zoom.cur / 6.5 * cv.height * 0.5 * 0.0090));
-  gl.uniform1f(U.uBeamPos, sweep);
-  gl.uniform1f(U.uBeamAmp, beamOn ? 1 : 0);
-  gl.uniform3f(U.uBeamDir, BEAM[0], BEAM[1], BEAM[2]);
+  const show = clamp((introT - 1.2) / 1.5);
+  if (show > 0) {
+    use(solid, meshBuf, 8, [['aPos', 3, 0], ['aNor', 3, 3], ['aUv', 2, 6]]);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faceBuf);
+    shared(solid);
+    const U = solid.U;
+    gl.uniform1f(U.uBeamPos, -1.5 + 3.0 * (cyc / 1.5));
+    gl.uniform1f(U.uBeamAmp, introT > 3 && cyc < 1.5 ? 1 : 0);
+    gl.uniform3f(U.uBeamDir, BEAM[0], BEAM[1], BEAM[2]);
+    gl.enable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.uniform1f(U.uShow, show * 1.01); gl.uniform1f(U.uLift, 0); gl.uniform1f(U.uLayer, -1);
+    gl.drawElements(gl.TRIANGLES, HEART.faces.length, gl.UNSIGNED_SHORT, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    for (let i = 1; i <= LAYERS; i++) {
+      gl.uniform1f(U.uLift, RAISED * i / LAYERS); gl.uniform1f(U.uLayer, (i - 1) / (LAYERS - 1));
+      gl.drawElements(gl.TRIANGLES, HEART.faces.length, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.disable(gl.CULL_FACE);
+  }
 
-  gl.uniform1f(U.uMode, 0); gl.uniform1f(U.uSizeMul, 1);
-  bind(B.text); gl.drawArrays(gl.POINTS, 0, B.text.n);
-  gl.uniform1f(U.uMode, 1); gl.uniform1f(U.uSizeMul, 10);
-  bind(B.spark); gl.drawArrays(gl.POINTS, 0, B.spark.n);
-
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+  for (const o of [D.flying, D.sparks]) {
+    if (o === D.flying && introT > 3) continue;
+    use(dots, o.b, 10, [['aPos', 3, 0], ['aSeed', 4, 3], ['aFrom', 3, 7]]);
+    shared(dots);
+    gl.uniform1f(dots.U.uSpark, o === D.sparks ? 1 : 0);
+    gl.uniform1f(dots.U.uPs, Math.max(1.2, f / 6.5 * cv.height * 0.5 * 0.009));
+    gl.drawArrays(gl.POINTS, 0, o.n);
+  }
   requestAnimationFrame(frameLoop);
 }
 requestAnimationFrame(frameLoop);
 </script>
+<script src="blossom.js"></script>
+<script src="qr.js"></script>
+<script src="cards.js"></script>
+<script src="cardDraw.js"></script>
+<script src="card.js"></script>
+<script src="scene.js"></script>
 </body>
 </html>

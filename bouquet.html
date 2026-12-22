@@ -1,256 +1,61 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-scene="bouquet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<title>Build Your Bouquet</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #000;
-    overflow: hidden;
-    color: #efe9e4;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-  #stage:active { cursor: grabbing; }
-
-  #home {
-    position: fixed; top: 14px; left: 14px; z-index: 12;
-    padding: 7px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    background: rgba(14, 14, 18, 0.6);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 12px; font-weight: 500; text-decoration: none;
-    transition: all 0.2s ease;
-  }
-  #home:hover { color: #fff; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.34); }
-
-  #empty {
-    position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
-    z-index: 8; pointer-events: none; text-align: center;
-    color: rgba(255, 255, 255, 0.42);
-    font-size: 13px; letter-spacing: 0.04em; line-height: 1.7;
-  }
-  #empty b { display: block; font-size: 15px; color: rgba(255, 255, 255, 0.62); font-weight: 500; }
-
-  #card {
-    position: fixed; top: 16px; right: 16px; z-index: 11;
-    width: min(280px, calc(100vw - 32px));
-    max-height: 44vh; overflow: auto;
-    padding: 20px 22px 16px;
-    border-radius: 16px;
-    background: linear-gradient(158deg, #ffffff 0%, #fff7ec 52%, #f1e4d2 100%);
-    color: #3b2c26;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.55) inset;
-    transform: rotate(-1.2deg);
-  }
-  /* shared link: card is a letter on the side; bouquet stays centre screen */
-  body.view-only #card {
-    top: 50%;
-    right: 30px;
-    transform: translateY(-50%) rotate(-1.2deg);
-    width: min(250px, 30vw);
-    max-height: 72vh;
-  }
-  #card .to {
-    font-size: 10px; font-weight: 700; letter-spacing: 0.22em;
-    text-transform: uppercase; color: #a3705a;
-  }
-  #card .to [contenteditable] {
-    display: inline-block; min-width: 34px;
-    border-bottom: 1px solid rgba(163, 112, 90, 0.35);
-  }
-  #card .to [contenteditable]:empty:before { content: attr(data-ph); opacity: 0.5; }
-  #card .msg {
-    margin: 10px 0 14px;
-    font: italic 400 15px/1.75 Georgia, "Times New Roman", serif;
-    color: #3b2c26;
-    white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
-    min-height: 24px;
-  }
-  #card .from {
-    font: italic 12px/1.4 Georgia, serif; color: #8a6b5c;
-    text-align: right; border-top: 1px solid rgba(163, 112, 90, 0.25);
-    padding-top: 9px; margin-top: 6px;
-  }
-  #cardMsg:empty:before { content: attr(data-ph); color: rgba(59,44,38,0.4); }
-  #cardFrom { display: inline-block; min-width: 54px; text-align: left; }
-  #cardFrom:empty:before { content: attr(data-ph); opacity: 0.45; }
-  .row h2.sub { margin-left: 6px; }
-  .pair { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 170px; }
-  .pair .field { flex: 1 1 auto; min-width: 0; }
-  #card [contenteditable] {
-    outline: none; border-radius: 6px;
-    transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    cursor: text;
-  }
-  #card [contenteditable]:hover { background: rgba(163, 112, 90, 0.08); }
-  #card [contenteditable]:focus { background: rgba(163, 112, 90, 0.12); box-shadow: 0 0 0 1px rgba(163, 112, 90, 0.3); }
-  #cardMsg:empty:before { content: attr(data-ph); opacity: 0.45; }
-
-  #panel {
-    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
-    z-index: 12;
-    width: min(880px, calc(100vw - 24px));
-    max-height: 50vh; overflow: auto;
-    padding: 12px 14px;
-    display: grid; gap: 9px;
-    background: rgba(14, 14, 20, 0.84);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    border-radius: 18px;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
-  }
-  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .row h2 {
-    margin: 0; min-width: 58px;
-    font-size: 9.5px; font-weight: 600; letter-spacing: 0.18em;
-    text-transform: uppercase; color: #8f8880;
-  }
-  .chip {
-    appearance: none; cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.05);
-    color: #efe9e4;
-    font: 500 12px/1 inherit;
-    padding: 7px 12px 7px 10px; border-radius: 999px;
-    display: inline-flex; align-items: center; gap: 7px;
-    transition: all 0.18s ease;
-  }
-  .chip:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.32); }
-  .chip:disabled { opacity: 0.35; cursor: default; }
-  .chip .n { opacity: 0.6; font-size: 11px; }
-  .chip .dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
-  .stem {
-    appearance: none; cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.78);
-    font: 500 11px/1 inherit;
-    padding: 5px 6px 5px 9px; border-radius: 999px;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .stem:hover { background: rgba(255, 90, 120, 0.16); color: #fff; }
-  .stem .x { font-size: 13px; line-height: 1; opacity: 0.7; }
-  body.view-only #panel { display: none; }
-  body.view-only #btnCreate {
-    position: fixed; left: 14px; right: auto; bottom: 12px; z-index: 12;
-    display: inline-flex;
-  }
-  #btnCreate {
-    position: fixed; bottom: 12px; right: 14px; z-index: 12;
-    display: none;
-  }
-  .sw {
-    width: 24px; height: 24px; padding: 0; cursor: pointer;
-    border-radius: 50%; border: 2px solid transparent;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
-    transition: all 0.16s ease;
-  }
-  .sw.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22); }
-  .field {
-    flex: 1 1 200px; min-width: 140px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 10px; color: #efe9e4;
-    font: 12.5px/1.4 inherit; padding: 7px 10px; resize: none;
-  }
-  .field:focus { outline: none; border-color: rgba(255, 255, 255, 0.42); }
-  #msgRow { align-items: flex-start; }
-  #msgRow h2 { padding-top: 8px; }
-  textarea.field {
-    flex: 1 1 240px; min-height: 42px; max-height: 110px;
-    line-height: 1.45; overflow-y: auto;
-  }
-  .note { font-size: 11px; color: #7e7770; }
-  #hint {
-    position: fixed; bottom: 12px; right: 14px; z-index: 8;
-    color: rgba(255, 255, 255, 0.4);
-    font-size: 11px; letter-spacing: 0.04em;
-    pointer-events: none; white-space: nowrap;
-  }
-
-  @media (max-width: 720px), (max-height: 620px) {
-    #panel { padding: 8px 10px 12px; gap: 6px; max-height: 58vh; scroll-padding: 14px 0; }
-    .row { gap: 6px; }
-    .row h2 { min-width: 42px; font-size: 9px; letter-spacing: 0.12em; }
-    .row .row { flex: 1 1 auto; }
-    .chip { padding: 6px 10px 6px 8px; font-size: 11.5px; }
-    .stem { padding: 4px 5px 4px 8px; font-size: 10.5px; }
-    .sw { width: 20px; height: 20px; }
-    /* 16px text stops iOS from zooming in when a box is tapped */
-    .field { flex: 1 1 120px; font-size: 16px; line-height: 1.35; padding: 8px 10px; min-height: 40px; }
-    textarea.field { flex: 1 1 100%; min-height: 54px; }
-    #msgRow h2 { padding-top: 9px; }
-    .note { font-size: 10px; }
-    #card { width: 190px; padding: 12px 14px 10px; }
-    #card .msg { font-size: 12px; margin: 6px 0 8px; }
-    #home { top: 10px; left: 10px; padding: 6px 12px; }
-    #hint { display: none; }
-  }
-</style>
+<title>Bouquet Builder | Bloomline</title>
+<!-- shown when a link is shared: run `node address.mjs https://your-address` once the site has one -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloomline">
+<meta property="og:title" content="Someone sent you flowers">
+<meta property="og:description" content="Open the link to see them bloom and read the card.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A bouquet of glowing flowers and the words: Someone sent you flowers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Kalam&family=Mukta:wght@400;600&family=Rozha+One&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="scene.css">
+<script src="embed.js"></script>
+<script src="stage.js"></script>
+<script src="lang.js"></script>
+<script src="ne.js"></script>
 </head>
 <body>
+<h1 class="sr">Bouquet Builder</h1>
 <canvas id="stage" aria-label="3D bouquet scene"></canvas>
-<a id="home" href="index.html">&larr; Menu</a>
-<div id="empty"><b>Your bouquet is empty</b>Pick flowers below.</div>
-<div id="hint">Drag to orbit &middot; Scroll to zoom</div>
-<button id="btnCreate" class="chip">Create your own</button>
+<a id="home" href="index.html">&larr; Bloomline</a>
+<div id="empty"><b>Your wrapping is empty</b>Add a flower to begin.</div>
 
-<div id="card" title="Click the text on the card to edit it">
-  <div class="to">For <span id="cardName" contenteditable="true" spellcheck="false" title="Type the name of the person you send to">you</span></div>
-  <div class="msg" id="cardMsg" contenteditable="true" spellcheck="false" data-ph="Write your message below."></div>
-  <div class="from">with love<span id="cardFrom" contenteditable="true" spellcheck="false" data-ph=", your name"></span></div>
+<div id="tools" aria-label="Bouquet tools" role="group">
+  <div>
+    <h2>Add a flower</h2>
+    <div id="palette"></div>
+  </div>
+  <div>
+    <div class="counted"><h2 id="count" aria-live="polite"></h2>
+      <button class="chip" id="btnShuffle">Shuffle</button>
+      <button class="chip" id="btnClear">Clear</button>
+    </div>
+    <div id="stems"></div>
+  </div>
+  <div class="wraps">
+    <div><h2>Paper</h2><div class="sws" id="papers"></div></div>
+    <div><h2>Ribbon</h2><div class="sws" id="ribbons"></div></div>
+  </div>
+  <div><h2>Drawing style</h2><div id="looks"></div></div>
 </div>
 
-<aside id="panel">
-  <div class="row">
-    <h2>Flowers</h2>
-    <div class="row" id="palette"></div>
-  </div>
-  <div class="row">
-    <h2>Bouquet</h2>
-    <div class="row" id="stems"></div>
-    <button class="chip" id="btnShuffle">Shuffle</button>
-    <button class="chip" id="btnClear">Clear</button>
-  </div>
-  <div class="row">
-    <h2>Paper</h2>
-    <div class="row" id="papers"></div>
-    <h2 style="margin-left:8px">Ribbon</h2>
-    <div class="row" id="ribbons"></div>
-  </div>
-  <div class="row">
-    <div class="pair">
-      <h2>To</h2>
-      <input class="field" id="toName" maxlength="24" placeholder="Name on the card">
-    </div>
-    <div class="pair">
-      <h2>From</h2>
-      <input class="field" id="fromName" maxlength="24" placeholder="Your name">
-    </div>
-  </div>
-  <div class="row" id="msgRow">
-    <h2>Message</h2>
-    <textarea class="field" id="msg" rows="2" maxlength="160" placeholder="Write your message here..."></textarea>
-  </div>
-  <div class="row">
-    <h2>Share</h2>
-    <button class="chip" id="btnSave">Save image</button>
-    <button class="chip" id="btnShare">Copy link</button>
-    <span class="note">The link keeps the flowers, the paper and the message.</span>
-  </div>
-</aside>
-
+<script src="styles.js"></script>
+<script src="flowers.js"></script>
+<script src="blossom.js"></script>
 <script src="butterflies.js"></script>
-<script src="cardDraw.js"></script>
 <script>
+const EMBED = document.documentElement.classList.contains('embed'); // see embed.js
 const TAU = Math.PI * 2;
 const cv = document.getElementById('stage');
 const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
@@ -292,9 +97,19 @@ const SPECIES = {
   violet: {
     label: 'Violet', open: 0.18,
     pal: { a: [0.50, 0.20, 0.78], b: [0.80, 0.56, 0.98], rim: [0.95, 0.90, 1.0], deep: [0.20, 0.04, 0.36], eye: [0.10, 0.02, 0.20], gold: [0.92, 0.80, 0.40], back: [0.62, 0.42, 0.78], backGreen: [0.52, 0.60, 0.44] }
-  }
+  },
+  /* these come from flowers.js: built once at the origin, then placed */
+  rose: { label: 'Rose', size: 0.70, build: () => Flowers.addRose([0, 0, -0.35], [0, 0, 1], 1, { petals: 21, variant: 'crimson' }), keep: 0.42 },
+  sunflower: { label: 'Sunflower', size: 0.64, build: () => Flowers.addSunflower([0, 0, 0], [0, 0, 1], 1, { rays: 26 }), keep: 0.36 },
+  hydrangea: { label: 'Hydrangea', size: 0.64, build: () => Flowers.addHydrangeaHead([0, 0, -0.5], [0, 0, 1], 0.86, 'blue'), keep: 0.42 },
+  lavender: { label: 'Lavender', size: 0.80, lean: 1, build: () => {
+    for (const [x, y, z] of [[0, 0.62, 0.06], [-0.24, 0.42, 0], [0.24, 0.46, 0]]) {
+      Flowers.addLavenderSpike([x * 0.4, -0.62, z], [x, y, z], [x * 0.5, -0.1, z], 1.1);
+    }
+  }, keep: 0.42 },
+  spider: { label: 'Spider lily', size: 0.86, build: () => Flowers.addSpiderUmbel([0, 0, 0], [0, 0.5, 0.86], { count: 7, L: 0.6, ptsPerTepal: 1000 }), keep: 0.5 }
 };
-const SPECIES_KEYS = ['tulip', 'lily', 'ivory', 'gold', 'violet'];
+const SPECIES_KEYS = Object.keys(SPECIES);
 const PAPER = {
   kraft: [0.74, 0.60, 0.44],
   ivory: [0.88, 0.84, 0.74],
@@ -474,6 +289,21 @@ function addFlower(center, axis, L, pal, open, narrow, n) {
   addStamens(fr, L);
 }
 
+/* place a flower from flowers.js: turn it, scale it and move it */
+const READY = {};
+function placeFlower(key, center, axis, size, turn) {
+  const sp = SPECIES[key];
+  const made = READY[key] || (READY[key] = Flowers.single(sp.build, sp.keep));
+  const fr = frame(center, axis), c = Math.cos(turn) * size, s = Math.sin(turn) * size;
+  for (const [from, to] of [[made.pts, PTS], [made.hair, HAIR]]) {
+    for (let i = 0; i < from.length; i += 11) {
+      const p = fr.pt([from[i] * c - from[i + 1] * s, from[i] * s + from[i + 1] * c, from[i + 2] * size]);
+      const v = fr.dir([from[i + 6] * c - from[i + 7] * s, from[i + 6] * s + from[i + 7] * c, from[i + 8] * size]);
+      put(to, p, [from[i + 3], from[i + 4], from[i + 5]], v, from[i + 9], from[i + 10]);
+    }
+  }
+}
+
 function addLeaf(origin, axis, az, L) {
   const fr = frame(origin, axis);
   addPetal(fr, { L, W: L * 0.22, az, phi0: rnd(0.55, 0.85), cup: rnd(0.18, 0.34), lip: rnd(0.25, 0.5), tw: rnd(-0.5, 0.5), bend: rnd(-0.12, 0.12), k: 0.36, ruf: 0.10, fr: 9, ph: rnd(0, TAU) }, 'leaf', 5200, 160, SPECIES.tulip.pal);
@@ -494,7 +324,7 @@ function addStem(a, ctrl, b, rad) {
 /* ============================================================================
    BOUQUET: paper cone, ribbon and the picked flowers
    ============================================================================ */
-const state = { flowers: [], paper: 'kraft', ribbon: 'rose' };
+const state = { flowers: ['rose', 'lily', 'sunflower', 'violet', 'tulip'], paper: 'kraft', ribbon: 'rose' };
 const MAX = 10;
 
 const CONE = { top: -0.55, bot: -2.45, rBot: 0.10, rTop: 1.10 };
@@ -559,7 +389,9 @@ function addRibbon(pal) {
   }
 }
 
+let newest = null; // the flower added last: its centre and where it starts in each buffer
 function buildScene() {
+  newest = null;
   const tie = [0, CONE.top - 0.02, -0.02];
   const root = [0, CONE.bot + 0.10, -0.25];
   const n = state.flowers.length;
@@ -569,8 +401,10 @@ function buildScene() {
   const items = state.flowers.map((type, i) => {
     const f = n === 1 ? 0.5 : i / (n - 1);
     const a = -spread + 2 * spread * f + rnd(-0.05, 0.05);
-    const len = R * (0.90 + rnd(-0.04, 0.08));
-    const c = [Math.sin(a) * len, tie[1] + Math.cos(a) * len, rnd(-0.20, 0.02) - Math.abs(f - 0.5) * 0.10];
+    // every other flower sits lower and nearer, so none hides behind its neighbours
+    const low = n > 3 && i % 2 === 1, front = SPECIES[type].build ? 0.24 : 0;
+    const len = R * ((low ? 0.66 : 0.98) + rnd(-0.03, 0.05));
+    const c = [Math.sin(a) * len, tie[1] + Math.cos(a) * len, rnd(-0.20, -0.06) - Math.abs(f - 0.5) * 0.10 + (low ? 0.42 : 0) + front];
     /* every bloom leans toward the camera so the inside of the cup is visible */
     const ax = norm([Math.sin(a) * 0.52, Math.cos(a) * 0.52, rnd(0.88, 1.0)]);
     return { c, ax, type };
@@ -594,7 +428,10 @@ function buildScene() {
 
   for (const it of items) {
     const sp = SPECIES[it.type];
-    addFlower(it.c, it.ax, rnd(0.94, 1.04), sp.pal, sp.open, !!sp.narrow, 4400);
+    if (it === items[n - 1]) newest = { c: it.c, pts: PTS.length / 11, hair: HAIR.length / 11 };
+    const size = rnd(0.94, 1.04), turn = rnd(-0.35, 0.35);
+    if (sp.build) placeFlower(it.type, it.c, sp.lean ? [it.ax[0] * 0.3, 0.12, 1] : it.ax, sp.size * size, sp.lean ? -Math.atan2(it.c[0], it.c[1] - tie[1]) : turn);
+    else addFlower(it.c, it.ax, size, sp.pal, sp.open, !!sp.narrow, 4400);
   }
 }
 
@@ -603,7 +440,7 @@ function buildScene() {
    ============================================================================ */
 const VS = `
 attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
-uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
+uniform mat3 uR; uniform vec4 uGrow; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair;
 varying vec4 vC;
 vec3 flow(vec3 p, float t){
   return vec3(
@@ -613,11 +450,11 @@ vec3 flow(vec3 p, float t){
 }
 void main(){
   float s = aSF.x, tip = aSF.y;
-  vec3 p = aPos;
+  vec3 p = uGrow.xyz + (aPos - uGrow.xyz) * uGrow.w;
   p += 0.040 * flow(p, uT);
   p += 0.011 * flow(p*3.7 + 4.0, uT*1.9);
   p += 0.0030 * vec3(sin(uT*2.3 + s*90.0), cos(uT*2.9 + s*70.0), sin(uT*1.7 + s*50.0));
-  vec3 hv = aVec * uHair * (0.7 + 0.5*sin(uT*1.4 + s*40.0));
+  vec3 hv = aVec * uGrow.w * uHair * (0.7 + 0.5*sin(uT*1.4 + s*40.0));
   hv += length(aVec) * 0.4 * vec3(sin(uT*2.1 + s*61.0), cos(uT*1.7 + s*47.0), sin(uT*1.3 + s*29.0));
   p += tip * hv;
   vec3 q = uR * p;
@@ -626,13 +463,13 @@ void main(){
   gl_PointSize = uPs * 6.5 / w;
   vC = vec4(aCol, uAlpha * (1.0 - 0.45*tip));
 }`;
-const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+const FS = `precision mediump float; varying vec4 vC; uniform float uRound; void main(){ if (uRound > 0.5) { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; } gl_FragColor = vC; }`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram();
 gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
 gl.linkProgram(prog); gl.useProgram(prog);
 const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
-const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uGrow', 'uRound']) U[n] = gl.getUniformLocation(prog, n);
 
 function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
 function bind(o) {
@@ -643,59 +480,75 @@ function bind(o) {
   gl.enableVertexAttribArray(loc.aSF); gl.vertexAttribPointer(loc.aSF, 2, gl.FLOAT, false, S, 36);
 }
 
-let B = null, lastSig = '';
-function rebuild() {
+let B = null;
+let grown = 1, growing = 0; // size of the newest flower, and how fast it changes
+function rebuild(added) {
   PTS.length = 0; HAIR.length = 0; surfSamples.length = 0;
   _s = 20261210;
   buildScene();
-  if (B) { gl.deleteBuffer(B.pts.b); gl.deleteBuffer(B.hair.b); }
+  if (B) { gl.deleteBuffer(B.pts.b); gl.deleteBuffer(B.hair.b); if (B.pts.made) gl.deleteBuffer(B.pts.made.b); }
   B = { pts: buf(PTS), hair: buf(HAIR) };
   empty.style.display = state.flowers.length ? 'none' : 'block';
-  const sig = state.flowers.join(',') + '|' + state.paper + '|' + state.ribbon;
-  if (state.flowers.length && sig !== lastSig) zoom.cur = zoom.target * 0.93;
-  lastSig = sig;
+  if (added && !matchMedia('(prefers-reduced-motion: reduce)').matches) { grown = 0.02; growing = 0; }
+}
+
+/* Draw one buffer. The newest flower comes last in it and is drawn at its own size. */
+function drawPart(o, mode, from) {
+  bind(o);
+  const start = newest && grown !== 1 ? from : o.n;
+  gl.uniform4f(U.uGrow, 0, 0, 0, 1);
+  gl.drawArrays(mode, 0, start);
+  if (start < o.n) {
+    gl.uniform4f(U.uGrow, newest.c[0], newest.c[1], newest.c[2], grown);
+    gl.drawArrays(mode, start, o.n - start);
+  }
+}
+function drawAll(R, asp, f, ps, hair) {
+  gl.depthMask(true);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp); gl.uniform1f(U.uF, f);
+  gl.uniform1f(U.uPs, ps); gl.uniform1f(U.uHair, hair);
+  gl.disable(gl.BLEND);
+  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
+  Look.draw(gl, B.pts, PTS, bind, U, newest && !portraying ? newest.pts : undefined, last => {
+    if (last && newest) gl.uniform4f(U.uGrow, newest.c[0], newest.c[1], newest.c[2], grown);
+    else gl.uniform4f(U.uGrow, 0, 0, 0, 1);
+  });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
+  if (Look.hair) drawPart(B.hair, gl.LINES, newest && newest.hair);
+}
+
+/* A picture of each flower for its button, drawn by the same code as the bouquet. */
+const PORTRAIT = {};
+let portraying = false;
+function takePortraits() {
+  cv.width = cv.height = 220; gl.viewport(0, 0, 220, 220);
+  for (const key of SPECIES_KEYS) {
+    const sp = SPECIES[key];
+    PTS.length = 0; HAIR.length = 0; surfSamples.length = 0; newest = null; _s = 20261210;
+    if (sp.build) placeFlower(key, [0, -0.22, 0], [-0.06, 0.1, 1], sp.size * 1.12, 0);
+    else addFlower([0, -0.22, 0], norm([-0.12, 0.2, 1]), 1, sp.pal, sp.open, !!sp.narrow, 4400);
+    B = { pts: buf(PTS), hair: buf(HAIR) };
+    drawAll([1, 0, 0, 0, 1, 0, 0, 0, 1], 1, 8.6, 2.6, 0.6);
+    PORTRAIT[key] = cv.toDataURL('image/jpeg', 0.85);
+    gl.deleteBuffer(B.pts.b); gl.deleteBuffer(B.hair.b);
+  }
+  B = null;
+  resize();
 }
 
 let W, H, DPR;
-const panelEl = document.getElementById('panel');
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  const panelTop = panelEl ? panelEl.getBoundingClientRect().top : innerHeight;
-  W = innerWidth;
-  H = Math.max(240, Math.round(panelTop));
-  cv.style.height = H + 'px';
+  W = Stage.w; H = Stage.h;
   cv.width = W * DPR; cv.height = H * DPR;
   gl.viewport(0, 0, cv.width, cv.height);
 }
-/* when the keyboard opens the page gets shorter, so bring the focused box back into view */
-function keepFieldVisible() {
-  const el = document.activeElement;
-  if (!el || el === panelEl || !panelEl.contains(el) || !el.scrollIntoView) return;
-  try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
-}
-addEventListener('resize', () => { resize(); keepFieldVisible(); });
+addEventListener('resize', resize);
 resize();
-
-/* On phones that do not shrink the page for the keyboard (iPhone), lift the
-   panel so the boxes stay in view. Guarded, so desktop is not touched. */
-let kbShift = 0;
-function fitKeyboard() {
-  const vv = window.visualViewport;
-  if (!vv) return;
-  const covered = Math.round(innerHeight - vv.height - vv.offsetTop);
-  const shift = covered > 90 ? Math.min(covered, Math.round(innerHeight * 0.62)) : 0;
-  if (shift === kbShift) return;
-  kbShift = shift;
-  panelEl.style.transform = shift
-    ? 'translateX(-50%) translateY(-' + shift + 'px)'
-    : 'translateX(-50%)';
-  resize();
-  keepFieldVisible();
-}
-if (window.visualViewport) {
-  visualViewport.addEventListener('resize', fitKeyboard);
-  visualViewport.addEventListener('scroll', fitKeyboard);
-}
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 const orbit = { yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, dragging: false, lx: 0, ly: 0 };
@@ -730,33 +583,22 @@ function frameLoop(now) {
   orbit.yaw += (orbit.tYaw - orbit.yaw) * 0.12;
   orbit.pitch += (orbit.tPitch - orbit.pitch) * 0.12;
 
-  const ay = Math.sin(t * 0.23) * 0.05 + mouse.x * 0.10 + orbit.yaw;
+  const ay = Math.sin(t * 0.23) * (EMBED ? 0.35 : 0.05) + mouse.x * (EMBED ? 0.3 : 0.10) + orbit.yaw;
   const ax = Math.sin(t * 0.17 + 1) * 0.03 + mouse.y * 0.05 + orbit.pitch;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
   const asp = cv.width / cv.height;
-  const baseF = Math.min(6.5 / 2.55, 6.5 * asp / 2.35);
+  const baseF = Math.min(6.5 / 2.75, 6.5 * asp / 2.9);
+  if (grown !== 1) { // a loose spring: opens a little too far, then settles
+    growing += ((1 - grown) * 90 - growing * 10) * dt; grown += growing * dt;
+    if (Math.abs(1 - grown) < 0.003 && Math.abs(growing) < 0.03) grown = 1;
+  }
 
-  gl.depthMask(true);
-  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-  gl.uniformMatrix3fv(U.uR, false, R);
-  gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
-  gl.uniform1f(U.uF, baseF * zoom.cur);
-  gl.uniform1f(U.uPs, Math.max(1.5, Math.min(cv.height, cv.width * 1.2) / 900 * 2.3 * Math.sqrt(zoom.cur)));
-  gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
-
-  gl.disable(gl.BLEND); gl.depthMask(true);
-  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
-  bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
-
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
-  bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
+  drawAll(R, asp, baseF * zoom.cur,
+    Math.max(1.5, Math.min(cv.height, cv.width * 1.2) / 900 * 2.3 * Math.sqrt(zoom.cur)),
+    1.0 + 0.45 * Math.sin(t * 0.55));
   requestAnimationFrame(frameLoop);
 }
-requestAnimationFrame(frameLoop);
-
 /* ============================================================================
    UI
    ============================================================================ */
@@ -765,240 +607,119 @@ const palette = document.getElementById('palette');
 const stemsRow = document.getElementById('stems');
 const papersRow = document.getElementById('papers');
 const ribbonsRow = document.getElementById('ribbons');
-const cardName = document.getElementById('cardName');
-const cardMsg = document.getElementById('cardMsg');
-const toName = document.getElementById('toName');
-const fromName = document.getElementById('fromName');
-const cardFrom = document.getElementById('cardFrom');
-const msgInput = document.getElementById('msg');
-const btnSave = document.getElementById('btnSave');
-const btnShare = document.getElementById('btnShare');
+const rgb = c => 'rgb(' + c.map(v => Math.round(v * 255)).join(',') + ')';
 
-const rgb = c => 'rgb(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ')';
-
-/* ---------- card text, both ways round ---------- */
-function bouquetParams() {
-  const p = new URLSearchParams();
+/* the flowers, paper and ribbon go into the link. card.js adds the words. */
+let touched = new URLSearchParams(location.hash.slice(1)).has('b'); // chosen by hand, so an occasion leaves it alone
+window.SceneOccasion = ([flowers, paper, ribbon]) => {
+  if (touched) return;
+  Object.assign(state, { flowers: flowers.split(','), paper, ribbon });
+  changed(true); touched = false;
+};
+window.SceneLink = p => {
   if (state.flowers.length) p.set('b', state.flowers.join(','));
   p.set('p', state.paper);
   p.set('r', state.ribbon);
-  const to = toName.value.trim(); if (to) p.set('to', to);
-  const from = fromName.value.trim(); if (from) p.set('from', from);
-  const m = msgInput.value.trim(); if (m) p.set('m', m);
-  return p;
-}
-function shareLink() {
-  return location.origin + location.pathname + '#' + bouquetParams().toString();
-}
-function updateHash() {
-  try { history.replaceState(null, '', '#' + bouquetParams().toString()); } catch (e) { /* file:// */ }
+};
+(function readLink() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const list = (p.get('b') || '').split(',').filter(k => SPECIES[k]).slice(0, MAX);
+  if (list.length) state.flowers = list;
+  else if (p.get('e') === '1' && p.has('p')) state.flowers = []; // cleared, then refreshed
+  if (PAPER[p.get('p')]) state.paper = p.get('p');
+  if (RIBBON[p.get('r')]) state.ribbon = p.get('r');
+})();
+
+const DOT = Blossom.blossom(6, { depth: 0.14 });
+const dot = key => '<span class="dot" style="background-image:url(' + PORTRAIT[key] + ');clip-path:' + DOT + '"></span>';
+const CONE_ICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 9q15-6 30 0L20 37z" stroke-linejoin="round" stroke-width="2"/></svg>';
+const BOW_ICON = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 17C14 6 3 6 4 16s11 9 16 3c5 6 15 7 16-3S26 6 20 17zM18 20l-7 15 6-2 3-11 3 11 6 2-7-15z" stroke-linejoin="round" stroke-width="1.5"/></svg>';
+
+function swatches(row, kind, colours, icon) {
+  row.innerHTML = '';
+  for (const key of Object.keys(colours)) {
+    const b = document.createElement('button');
+    b.className = 'sw';
+    b.style.color = rgb(colours[key]);
+    b.innerHTML = icon;
+    b.title = key;
+    b.dataset.key = kind + '-' + key;
+    b.setAttribute('aria-label', key + ' ' + kind);
+    b.setAttribute('aria-pressed', state[kind] === key);
+    b.addEventListener('click', () => { state[kind] = key; changed(); });
+    row.appendChild(b);
+  }
 }
 
-/* the message box grows with the text, up to a limit */
-function autosize() {
-  msgInput.style.height = 'auto';
-  msgInput.style.height = Math.min(110, msgInput.scrollHeight) + 'px';
-}
-
-let hashTimer;
-/* panel inputs changed -> repaint the card */
-function fromInputs() {
-  cardName.textContent = toName.value.trim() || 'you';
-  const from = fromName.value.trim();
-  cardFrom.textContent = from ? ', ' + from : '';
-  cardMsg.textContent = msgInput.value;
-  autosize();
-  clearTimeout(hashTimer);
-  hashTimer = setTimeout(updateHash, 300);
-}
-/* the card was edited -> update the panel inputs */
-function fromCard() {
-  const to = (cardName.textContent || '').replace(/\s+/g, ' ').trim();
-  if (to !== toName.value.trim()) toName.value = to;
-  const from = (cardFrom.textContent || '').replace(/^[\s,]+/, '').replace(/\s+/g, ' ').trim();
-  if (from !== fromName.value.trim()) fromName.value = from;
-  const m = cardMsg.innerText || '';
-  if (m !== msgInput.value) { msgInput.value = m; autosize(); }
-  updateHash();
-}
-
-function buildUI() {
+function buildUI(added) {
+  const focused = document.activeElement && document.activeElement.dataset.key;
+  const isFull = state.flowers.length >= MAX;
   palette.innerHTML = '';
   for (const key of SPECIES_KEYS) {
-    const sp = SPECIES[key];
     const count = state.flowers.filter(k => k === key).length;
     const b = document.createElement('button');
-    b.className = 'chip';
-    b.title = 'Add ' + sp.label.toLowerCase();
-    b.innerHTML = '<span class="dot" style="background:' + rgb(sp.pal.a) + '"></span>' +
-      sp.label + (count ? '<span class="n">' + count + '</span>' : '');
-    b.disabled = state.flowers.length >= MAX;
+    b.dataset.key = 'add-' + key;
+    b.setAttribute('aria-label', T('Add') + ' ' + T(SPECIES[key].label) + (count ? ' (' + count + ')' : ''));
+    b.innerHTML = dot(key) + '<span>' + SPECIES[key].label + '</span>';
+    b.disabled = isFull;
     b.addEventListener('click', () => {
       if (state.flowers.length >= MAX) return;
       state.flowers.push(key);
-      changed();
+      changed(true);
     });
     palette.appendChild(b);
   }
 
   stemsRow.innerHTML = '';
-  state.flowers.forEach((key, i) => {
+  for (let i = 0; i < MAX; i++) {
+    const key = state.flowers[i];
+    if (!key) { stemsRow.insertAdjacentHTML('beforeend', '<i class="gap"></i>'); continue; }
     const b = document.createElement('button');
-    b.className = 'stem';
-    b.title = 'Remove this stem';
-    b.innerHTML = '<span class="dot" style="width:8px;height:8px;border-radius:50%;background:' + rgb(SPECIES[key].pal.a) + '"></span>' +
-      SPECIES[key].label + '<span class="x">&times;</span>';
+    b.className = 'stem' + (added && i === state.flowers.length - 1 ? ' new' : '');
+    b.dataset.key = 'stem-' + i;
+    b.title = 'Take out';
+    b.setAttribute('aria-label', T('Take out') + ' ' + T(SPECIES[key].label));
+    b.innerHTML = dot(key) + '<span class="x" aria-hidden="true">&times;</span>';
     b.addEventListener('click', () => { state.flowers.splice(i, 1); changed(); });
     stemsRow.appendChild(b);
-  });
-  if (!state.flowers.length) {
-    const p = document.createElement('span');
-    p.className = 'note';
-    p.textContent = 'No flowers yet. Pick some above.';
-    stemsRow.appendChild(p);
   }
+  document.getElementById('count').textContent = isFull ? T('All {n} flowers in', { n: MAX }) : T('{n} of {m} flowers', { n: state.flowers.length, m: MAX });
 
-  papersRow.innerHTML = '';
-  for (const key of Object.keys(PAPER)) {
-    const b = document.createElement('button');
-    b.className = 'sw' + (state.paper === key ? ' on' : '');
-    b.style.background = rgb(PAPER[key]);
-    b.title = key;
-    b.addEventListener('click', () => { state.paper = key; changed(); });
-    papersRow.appendChild(b);
-  }
+  swatches(papersRow, 'paper', PAPER, CONE_ICON);
+  swatches(ribbonsRow, 'ribbon', RIBBON, BOW_ICON);
 
-  ribbonsRow.innerHTML = '';
-  for (const key of Object.keys(RIBBON)) {
-    const b = document.createElement('button');
-    b.className = 'sw' + (state.ribbon === key ? ' on' : '');
-    b.style.background = rgb(RIBBON[key]);
-    b.title = key;
-    b.addEventListener('click', () => { state.ribbon = key; changed(); });
-    ribbonsRow.appendChild(b);
-  }
+  // the whole page takes the colour of the ribbon
+  document.documentElement.dataset.ribbon = state.ribbon;
+
+  // the buttons were rebuilt, so keep keyboard users where they were
+  const again = focused && document.querySelector('[data-key="' + focused + '"]');
+  if (again) again.focus();
 }
 
-function changed() { buildUI(); resize(); rebuild(); updateHash(); }
-
-toName.addEventListener('input', fromInputs);
-fromName.addEventListener('input', fromInputs);
-
-/* keep the box you are typing in above the on-screen keyboard */
-for (const field of [toName, fromName, msgInput]) {
-  field.addEventListener('focus', () => {
-    setTimeout(() => {
-      try { field.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { field.scrollIntoView(false); }
-    }, 260);
-  });
-}
-msgInput.addEventListener('input', fromInputs);
-cardName.addEventListener('focus', () => {
-  try {
-    const range = document.createRange();
-    range.selectNodeContents(cardName);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-  } catch (e) { /* ignore */ }
-});
-cardName.addEventListener('input', fromCard);
-cardMsg.addEventListener('input', fromCard);
-cardFrom.addEventListener('input', fromCard);
-cardFrom.addEventListener('blur', () => {
-  const from = fromName.value.trim();
-  cardFrom.textContent = from ? ', ' + from : '';
-  updateHash();
-});
-cardName.addEventListener('blur', () => {
-  if (!cardName.textContent.trim()) { cardName.textContent = 'you'; toName.value = ''; updateHash(); }
-});
-cardMsg.addEventListener('paste', e => {
-  e.preventDefault();
-  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-  document.execCommand('insertText', false, text);
-});
-
-/* ---------- saved image: the bouquet with the card on it ---------- */
-function saveImage() {
-  CardDraw.save(cv, {
-    name: cardName.textContent,
-    from: cardFrom.textContent,
-    msg: cardMsg.innerText,
-    placeholder: 'Write your message below.',
-    prefix: 'bouquet',
-    onError: text => flash(btnSave, text),
-    onSaved: () => flash(btnSave, 'Saved')
-  });
+function changed(added) {
+  touched = true;
+  buildUI(added === true);
+  rebuild(added === true);
+  if (window.Card) Card.changed();
 }
 
-function flash(btn, text) {
-  if (btn.dataset.busy) return;
-  btn.dataset.busy = '1';
-  const old = btn.textContent;
-  btn.textContent = text;
-  setTimeout(() => { btn.textContent = old; delete btn.dataset.busy; }, 1500);
-}
-
-async function copyLink() {
-  const link = shareLink();
-  try {
-    await navigator.clipboard.writeText(link);
-    flash(btnShare, 'Link copied');
-    return;
-  } catch (e) { /* fall back below */ }
-  const ta = document.createElement('textarea');
-  ta.value = link;
-  ta.style.position = 'fixed';
-  ta.style.top = '-1000px';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); flash(btnShare, 'Link copied'); }
-  catch (e2) { flash(btnShare, 'Copy failed'); }
-  ta.remove();
-}
-
-btnSave.addEventListener('click', saveImage);
-btnShare.addEventListener('click', copyLink);
-
-document.getElementById('btnCreate').addEventListener('click', () => {
-  location.href = 'index.html';
-});
 document.getElementById('btnShuffle').addEventListener('click', () => {
   const n = state.flowers.length || 5;
-  const fresh = [];
-  for (let i = 0; i < Math.min(n, MAX); i++) fresh.push(SPECIES_KEYS[(Math.random() * SPECIES_KEYS.length) | 0]);
-  state.flowers = fresh;
-  changed();
+  state.flowers = Array.from({ length: n }, () => SPECIES_KEYS[(Math.random() * SPECIES_KEYS.length) | 0]);
+  changed(true);
 });
-document.getElementById('btnClear').addEventListener('click', () => {
-  state.flowers = [];
-  changed();
-});
+document.getElementById('btnClear').addEventListener('click', () => { state.flowers = []; changed(); });
 
-/* restore a shared bouquet from the link */
-(function applyHash() {
-  const raw = location.hash.replace(/^#/, '');
-  if (!raw) return;
-  const p = new URLSearchParams(raw);
-  const list = (p.get('b') || '').split(',').filter(k => SPECIES[k]).slice(0, MAX);
-  if (list.length) state.flowers = list;
-  const paper = p.get('p'), ribbon = p.get('r');
-  if (paper && PAPER[paper]) state.paper = paper;
-  if (ribbon && RIBBON[ribbon]) state.ribbon = ribbon;
-  toName.value = p.get('to') || '';
-  fromName.value = p.get('from') || '';
-  msgInput.value = p.get('m') || '';
-  if (list.length || p.get('to') || p.get('from') || p.get('m')) {
-    document.body.classList.add('view-only');
-  }
-})();
-
-buildUI();
-resize();
+document.getElementById('looks').appendChild(Look.buttons());
+if (!EMBED) takePortraits();
+if (!EMBED) buildUI();
 rebuild();
-fromInputs();
-updateHash();
+requestAnimationFrame(frameLoop);
 </script>
+<script src="qr.js"></script>
+<script src="cards.js"></script>
+<script src="cardDraw.js"></script>
+<script src="card.js"></script>
+<script src="scene.js"></script>
 </body>
 </html>

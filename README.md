@@ -1,4 +1,4 @@
-# 3D Botanical Flowers
+# Bloomline
 
 Point-line flowers drawn in the browser with WebGL. There is no build step
 and no library to install. Open a page and the flowers grow.
@@ -7,17 +7,17 @@ and no library to install. Open a page and the flowers grow.
 
 | Page | What it shows |
 | --- | --- |
-| `index.html` | Menu with a link to each page. |
-| `bouquet.html` | Bouquet builder. Pick up to 10 stems from 5 flowers, choose paper and ribbon, write a card, save the image or copy the link. |
+| `index.html` | Landing page: a live slideshow, bouquets by occasion, the ready-made scenes and a card form. English and Nepali. |
+| `bouquet.html` | Bouquet builder. Pick up to 10 stems from 10 flowers, choose paper, ribbon and drawing style, write a card, then send it as a link or a picture. |
 | `botanical-point-lines.html` | Seven single-flower scenes: lily, garden rose, red spider lily, sunflower, lavender, hydrangea and a mixed bouquet. |
 | `tulip.html` | A field of tulips with butterflies. |
 | `pinkblue.html` | A pink and blue lily garden with butterflies. |
 | `sunset-bouquet.html` | A pink tulip bouquet at sunset, drawn as coloured letters. |
-| `love-heart.html` | A rotating light pink 3D heart with a large white "I love you" in the middle, filled edge to edge with rows of "I love you" in 37 languages, readable from both the front and the back. Particles converge from space, a thin beam sweeps the heart, diamond sparkles flicker. |
+| `love-heart.html` | A solid, glossy 3D heart covered in raised letters: a large "I love you" and the same words in 37 languages, on the front and the back. Dots fly in to form it, then it turns and beats softly. |
 
 ## Run it locally
 
-The pages load other files (`butterflies.js`, `card.js`, `cardDraw.js`), so open
+The pages load other files (such as `card.js` and `theme.css`), so open
 them from a small local server, not from a file path.
 
 ### With Python
@@ -37,13 +37,16 @@ Open <http://localhost:8000> in your browser.
 
 ## Message card
 
-Every page has a message card in the top-right corner.
+Every scene has a card to write on: who it is for, the message and who it is from.
+On phones, **Write a card** opens it.
 
-- Click the name after **For**. Type the name of the person you send the flowers to.
-- Click the message text. Type your message.
-- Click the name after **with love**. Type your own name.
-- **Copy link** puts the page link on the clipboard. The link keeps the name, the message and, on the bouquet page, the flowers, paper and ribbon.
-- **Save image** downloads a PNG of the scene with the card on it.
+- **What is it for?** starts from an occasion: a message and, in the builder, a bouquet. Words you wrote yourself are never replaced.
+- **Handwriting** and **Sign by hand** change how the card is written. A drawn signature travels in the link.
+- **Opens on** keeps the bud closed until that day. It is for fun: someone who reads the link can still find the words.
+- **Finish and send** shows the finished picture.
+- **Copy link** copies a link that shows a closed bud. A tap opens the live flowers, with a soft sound and the card beside them. It keeps the words and, where there is a choice, the flowers, paper, ribbon and drawing style.
+- **Save picture** downloads a 1080 by 1350 PNG of the flowers with the card.
+- **Print card** prints that picture with a QR code that opens the live flowers. The code only works once the site is online.
 
 A link looks like this:
 
@@ -51,11 +54,27 @@ A link looks like this:
 tulip.html#to=Sam&m=Happy%20birthday&from=Robin
 ```
 
+While a card is being made the address also has `e=1`, so a refresh keeps the tools open.
+
+## Preview picture
+
+Chat apps show `share.jpg` when a link is shared, but only when the pages hold
+its full address. Once the site is online, run this once and publish again:
+
+```
+node address.mjs https://your-address
+```
+
+## Drawing styles
+
+Classic, Fine lines, Dots and Glow work on every flower. Sunset Tulips has the
+first three. Love Heart is made of words and has none.
+
 ## Controls
 
 | Page | Mouse and touch | Keyboard |
 | --- | --- | --- |
-| `bouquet.html` | Drag to orbit. Scroll to zoom. | None. Use the buttons and boxes at the bottom. |
+| `bouquet.html` | Drag to orbit. Scroll to zoom. | None. Use the buttons and boxes at the side. |
 | `botanical-point-lines.html` | Move the mouse to look around. Drag to orbit. Scroll or pinch to zoom. | `Space` pauses. Arrow keys change the flower. `1` to `7` picks a flower. |
 | `tulip.html` | Drag to orbit. Scroll to zoom. | `Space` pauses. |
 | `pinkblue.html` | Drag to orbit. Scroll to zoom. Click the scene to bring the butterflies to that spot. | None. |
@@ -66,26 +85,60 @@ The bouquet page buttons:
 
 - **Shuffle** fills the bouquet with random flowers.
 - **Clear** removes every flower.
-- **Paper** and **Ribbon** change the wrap and the tie.
+- **Paper** and **Ribbon** change the wrap and the tie. The page takes the colour of the ribbon.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Menu page and its styles. |
+| `index.html` | Landing page: live slideshow, the six scenes and a card form. |
+| `thumbs/*.jpg` | Screenshots of each scene, used as the landing page thumbnails. |
 | `bouquet.html` | Bouquet builder: picker, 3D bouquet, wrap, ribbon, message card, save and share. |
 | `botanical-point-lines.html` | The seven single-flower scenes. |
 | `tulip.html` | Tulip scene. |
 | `pinkblue.html` | Lily scene. |
 | `sunset-bouquet.html` | Sunset tulip bouquet drawn as coloured letters. |
-| `love-heart.html` | Rotating 3D heart built from "I love you" particles, with a light beam and sparkles. |
+| `love-heart.html` | The 3D heart: its shape, the sheet of words wrapped over it, light and sparkles. |
+| `theme.css` | Fonts and the colour of each scene. |
+| `scene.css`, `scene.js` | Look and bottom controls of the scene pages. |
+| `blossom.js` | Flower-shaped outlines. |
 | `butterflies.js` | Butterflies drawn on a canvas above the 3D scene. |
-| `card.js` | Message card for the three flower pages: markup, styles, link text, save and copy buttons. |
-| `cardDraw.js` | Draws the card on the saved image. Used by `card.js` and `bouquet.html`, so the saved card looks the same on every page. |
+| `styles.js` | The drawing styles. |
+| `flowers.js` | How the Botanical Lines flowers are built. The builder uses them too. |
+| `cards.js` | Occasions and their messages, handwriting, the signature and the opening sound. |
+| `lang.js`, `ne.js` | Language switch, and the Nepali text. |
+| `qr.js` | Makes the QR code. |
+| `share.jpg`, `address.mjs` | Preview picture, and the script that sets its address. |
+| `card.js` | The card on every scene page: writing it, finishing it, and the page a shared link opens. |
+| `cardDraw.js` | Draws the finished picture. |
+| `stage.js` | Tells each scene how much room its flowers have. |
 
 ## Notes
 
+- The fonts (Shrikhand, Mukta, Rozha One, Kalam and Caveat) load from Google Fonts. Without a connection the pages use system fonts.
 - The pages need WebGL. Any current Chrome, Firefox, Safari or Edge has it.
 - `love-heart.html` draws its phrases with the fonts already on your system. A language whose script is missing (for example Thai on a bare Windows install) shows as boxes; the rest of the heart is unaffected.
 - Text typed into the card stays in the page link only. Nothing is sent to a server.
 - The card text is not stored anywhere else. Keep the copied link if you want to keep the message.
+
+## Branches
+
+- `main` is the finished version. Only put work here that is ready for visitors.
+- `develop` is for new work. Make changes here and test them first.
+
+To start working:
+
+```
+git switch develop
+git pull
+```
+
+When the work on `develop` is ready, move it to `main`:
+
+```
+git switch main
+git pull
+git merge develop
+git push
+git switch develop
+```

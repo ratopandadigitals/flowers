@@ -1,24 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-scene="sunset-bouquet">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sunset Tulip Bouquet</title>
-<style>
-  html,body{margin:0;height:100%;background:#050505;overflow:hidden}
-  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#050505}
-  #home{position:fixed;top:14px;left:14px;z-index:10;padding:7px 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(14,14,18,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,255,255,.72);font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:none;transition:all .2s ease}
-  #home:hover{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.34)}
-  #hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:8;color:rgba(255,225,232,.55);font:11.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.05em;background:rgba(12,10,14,.55);border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:6px 14px;pointer-events:none;white-space:nowrap}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Sunset Tulips | Bloomline</title>
+<!-- shown when a link is shared: run `node address.mjs https://your-address` once the site has one -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloomline">
+<meta property="og:title" content="Someone sent you flowers">
+<meta property="og:description" content="Open the link to see them bloom and read the card.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A bouquet of glowing flowers and the words: Someone sent you flowers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Kalam&family=Mukta:wght@400;600&family=Rozha+One&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="scene.css">
+<script src="embed.js"></script>
+<script src="stage.js"></script>
+<script src="lang.js"></script>
+<script src="ne.js"></script>
 </head>
 <body>
-<a id="home" href="index.html">&larr; Menu</a>
+<h1 class="sr">Sunset Tulips</h1>
+<a id="home" href="index.html">&larr; Bloomline</a>
 <canvas id="gl" aria-label="Pink tulip bouquet drawn in letters at sunset"></canvas>
-<div id="hint">Loading&hellip;</div>
 <script src="butterflies.js"></script>
-<script src="cardDraw.js"></script>
-<script src="card.js"></script>
+<script src="styles.js"></script>
 <script>
 'use strict';
 const TAU = Math.PI * 2;
@@ -1129,7 +1141,7 @@ class Scene {
     for (let fi = 0; fi < nf; fi++) {
       const o = fi * 3;
       const nx = kNrm[o], ny = kNrm[o + 1], nz = kNrm[o + 2];
-      const l = Math.hypot(nx, ny, nz) || 1e-9;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1e-9;
       kNrm[o] = nx / l; kNrm[o + 1] = ny / l; kNrm[o + 2] = nz / l;
     }
     const sumR = this.sumR, sumG = this.sumG, sumB = this.sumB, cntArr = this.cntArr;
@@ -1145,7 +1157,7 @@ class Scene {
       const px = kPos[o], py = kPos[o + 1], pz = kPos[o + 2];
       const nx = kNrm[o], ny = kNrm[o + 1], nz = kNrm[o + 2];
       let vx = -px, vy = -py, vz = CAMERA_DISTANCE - pz;
-      const vl = Math.hypot(vx, vy, vz) || 1e-9;
+      const vl = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1e-9;
       vx /= vl; vy /= vl; vz /= vl;
       const facing = nx * vx + ny * vy + nz * vz;
       const sgn = facing < 0 ? -1 : 1;
@@ -1153,7 +1165,7 @@ class Scene {
       let diffuse = (nxs * klx + nys * kly + nzs * klz + 0.30) / 1.30;
       if (diffuse < 0) diffuse = 0;
       const hx = klx + vx, hy = kly + vy, hz = klz + vz;
-      const hl = Math.hypot(hx, hy, hz) || 1e-9;
+      const hl = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1e-9;
       let mirror = (nxs * hx + nys * hy + nzs * hz) / hl;
       if (mirror < 0) mirror = 0;
       const id = kIds[fi], mat = kMat[fi];
@@ -1181,6 +1193,24 @@ class Scene {
     }
     const filled = this.filled, depthGrid = this.depthGrid, blurTmp = this.blurTmp,
           around = this.around, contact = this.contact;
+    // a hole with neighbours on three sides takes their colour (see Painter.lighten)
+    if (this.mend) for (let pass = 0; pass < 2; pass++) {
+      const holes = [];
+      for (let i = cols; i < this.totalCells - cols; i++) {
+        if (cntArr[i]) continue;
+        let n = 0, r = 0, g = 0, b = 0, d = 0, from = 0;
+        for (const j of [i - 1, i + 1, i - cols, i + cols]) {
+          if (!cntArr[j] || matGrid[j] === PETAL_M) continue;
+          n++; r += sumR[j] / cntArr[j]; g += sumG[j] / cntArr[j]; b += sumB[j] / cntArr[j]; d += near[j]; from = j;
+        }
+        if (n > 2) holes.push(i, r / n, g / n, b / n, d / n, matGrid[from]);
+      }
+      for (let h = 0; h < holes.length; h += 6) {
+        const i = holes[h];
+        sumR[i] = holes[h + 1]; sumG[i] = holes[h + 2]; sumB[i] = holes[h + 3];
+        near[i] = holes[h + 4]; matGrid[i] = holes[h + 5]; cntArr[i] = 1;
+      }
+    }
     for (let i = 0; i < this.totalCells; i++) {
       const loose = matGrid[i] === PETAL_M;
       const nr = near[i];
@@ -1239,13 +1269,16 @@ class Painter {
     this.scene = new Scene(width, height, this.cellW, this.cellH);
     this.gridW = this.scene.cols * this.cellW;
     this.gridH = this.scene.rows * this.cellH;
-    this._buildAtlas(fontStr);
+    this.fontStr = fontStr;
+    this.restyle(Look.mode);
     this.maskCanvas = document.createElement('canvas');
     this.maskCanvas.width = this.gridW; this.maskCanvas.height = this.gridH;
     this.maskCtx = this.maskCanvas.getContext('2d');
     this.maskImg = this.maskCtx.createImageData(this.gridW, this.gridH);
     const md = this.maskImg.data;
     for (let i = 3; i < md.length; i += 4) md[i] = 255;
+    this.px32 = new Uint32Array(md.buffer);
+    this.drawn = new Uint8Array(this.scene.rows * this.scene.cols);
     const rng = new Rng(SEED + 1);
     this.rayW = 108; this.rayH = 192; this.rayN = 108 * 192;
     this.rayData = new Float32Array(this.rayN * 3);
@@ -1274,8 +1307,16 @@ class Painter {
     this.dustFontSize = Math.max(8, Math.round(DUST_SIZE * this.k));
   }
 
-  _buildAtlas(fontStr) {
-    const chars = Array.from(new Set(TOKENS.flat().join(''))).sort();
+  /* the same bouquet in letters, strokes or dots */
+  restyle(look) {
+    const marks = { lines: [["'", '/', '//|'], ['|', '|/', '|/|'], ['\\', '\\/', '//\\']], dots: [['.', ':', 'o'], ['.', ':', 'o'], ['.', 'o', '@']] }[look];
+    this.gain = marks ? 2.3 : 1;
+    this._buildAtlas(this.fontStr, marks ? TOKENS.map((t, i) => i ? marks[i % 3] : t) : TOKENS, marks ? 0.08 : CELL_FILL);
+  }
+
+  _buildAtlas(fontStr, TOKENS_, FILL) {
+    this.fontStr = fontStr;
+    const chars = Array.from(new Set(TOKENS_.flat().join(''))).sort();
     this.blank = chars.indexOf(' ');
     this.atlas = [];
     const cw = this.cellW, ch = this.cellH;
@@ -1292,11 +1333,11 @@ class Painter {
       const mask = new Uint8Array(cw * ch);
       for (let i = 0; i < cw * ch; i++) {
         const ink = img[i * 4 + 3] / 255;
-        mask[i] = Math.round(255 * (CELL_FILL + (1 - CELL_FILL) * ink));
+        mask[i] = Math.round(255 * (FILL + (1 - FILL) * ink));
       }
       this.atlas.push(mask);
     }
-    const flat = TOKENS.flat();
+    const flat = TOKENS_.flat();
     this.tokenLen = flat.map(s => s.length);
     const maxLen = Math.max.apply(null, this.tokenLen);
     this.tokens = flat.map(text => {
@@ -1306,13 +1347,34 @@ class Painter {
     });
   }
 
+  /* slow phones: leave out points that others in the same letter cover */
+  lighten() {
+    this.light = this.scene.mend = true;
+    const thin = ids => ids.filter((id, i) => i % 4 < 3);
+    this.scene.visible = thin(this.scene.visible);
+    this.scene.forming = thin(this.scene.forming);
+  }
+
   draw(seconds) {
+    const began = performance.now();
+    const out = this._draw(seconds);
+    // judged over 20 frames, after the first few have warmed up
+    this.frames = (this.frames || 0) + 1;
+    if (this.frames > 10) this.spent = (this.spent || 0) + performance.now() - began;
+    if (this.frames === 30) {
+      if (!this.light && this.spent / 20 > 26) this.lighten();
+      this.frames = 10; this.spent = 0;
+    }
+    return out;
+  }
+
+  _draw(seconds) {
     const phase = TAU * (seconds - INTRO_SECONDS) / LOOP_SECONDS;
     const t = Math.min(1.0, INTRO_SECONDS > 0 ? seconds / INTRO_SECONDS : 1.0);
     this.scene.render(phase, t);
     const rows = this.scene.rows, cols = this.scene.cols;
     const colorGrid = this.scene.colorGrid, matGrid = this.scene.matGrid;
-    const data = this.maskImg.data;
+    const px32 = this.px32, drawn = this.drawn;
     const cw = this.cellW, ch = this.cellH, gridW = this.gridW;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -1324,16 +1386,19 @@ class Painter {
         let chIdx;
         if (light < 6) chIdx = this.blank;
         else chIdx = this.tokens[token][(c + 5 * r) % this.tokenLen[token]];
+        if (chIdx === this.blank) { // empty now: wipe it once, then leave it alone
+          if (!drawn[ci]) continue;
+          drawn[ci] = 0;
+        } else drawn[ci] = 1;
         const mask = this.atlas[chIdx];
-        const rr = cr / 255, gg = cg / 255, bb = cb / 255;
-        const x0 = c * cw, y0 = r * ch;
-        for (let cy = 0; cy < ch; cy++) {
-          let mi = cy * cw;
-          let di = ((y0 + cy) * gridW + x0) * 4;
+        const gain = drawn[ci] ? this.gain / 255 : 0, rr = cr * gain, gg = cg * gain, bb = cb * gain;
+        let mi = 0, di = r * ch * gridW + c * cw;
+        for (let cy = 0; cy < ch; cy++, di += gridW - cw) {
           for (let cx = 0; cx < cw; cx++) {
             const m = mask[mi++];
-            data[di] = m * rr; data[di + 1] = m * gg; data[di + 2] = m * bb;
-            di += 4;
+            let R = m * rr, G = m * gg, B = m * bb;
+            if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255;
+            px32[di++] = 0xff000000 | B << 16 | G << 8 | R;
           }
         }
       }
@@ -1398,8 +1463,8 @@ let seconds = 0, paused = false, last = 0;
 
 function resizeDisplay() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cv.width = Math.max(1, Math.round(window.innerWidth * dpr));
-  cv.height = Math.max(1, Math.round(window.innerHeight * dpr));
+  cv.width = Math.max(1, Math.round(Stage.w * dpr));
+  cv.height = Math.max(1, Math.round(Stage.h * dpr));
 }
 function present() {
   const cw = cv.width, ch = cv.height;
@@ -1431,15 +1496,23 @@ function init() {
   last = performance.now();
   const hint = document.getElementById('hint');
   if (hint) hint.textContent = 'Space pauses \u00b7 R restarts';
+  Look.onChange(m => painter.restyle(m));
   requestAnimationFrame(frame);
 }
 window.addEventListener('resize', () => { resizeDisplay(); if (painter) present(); });
 window.addEventListener('keydown', (e) => {
+  if (e.target.isContentEditable || e.target.tagName === 'BUTTON') return; // typing on the card
   if (e.code === 'Space') { e.preventDefault(); paused = !paused; }
   else if (e.key === 'r' || e.key === 'R') { seconds = 0; }
 });
 resizeDisplay();
 setTimeout(init, 30);
 </script>
+<script src="blossom.js"></script>
+<script src="qr.js"></script>
+<script src="cards.js"></script>
+<script src="cardDraw.js"></script>
+<script src="card.js"></script>
+<script src="scene.js"></script>
 </body>
 </html>

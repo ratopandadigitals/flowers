@@ -16,8 +16,8 @@
   let W = 0, H = 0;
   function resize() {
     const d = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = Stage.w;
+    H = Stage.h;
     cv.width = Math.round(W * d);
     cv.height = Math.round(H * d);
     ctx.setTransform(d, 0, 0, d, 0, 0);

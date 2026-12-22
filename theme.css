@@ -1,0 +1,32 @@
+/* Shared by every page. Each scene has one colour, taken from its flowers.
+   Set data-scene on any element and it, and what is inside it, use that colour. */
+@property --c { syntax: '<color>'; inherits: true; initial-value: #ff6aa9; }
+@property --on { syntax: '<color>'; inherits: true; initial-value: #000; }
+@property --off { syntax: '<color>'; inherits: true; initial-value: #fff; }
+
+:root {
+  --display: 'Shrikhand', 'Rozha One', 'Cooper Black', Georgia, serif;
+  --text: 'Mukta', 'Segoe UI', system-ui, sans-serif;
+  --bloom: cubic-bezier(0.3, 1.35, 0.5, 1); /* opens a little too far, then settles */
+}
+/* --c is the colour, --on is text on it, --off is text on an --on button */
+[data-scene] { --on: #000; --off: #fff; }
+[data-scene='bouquet'] { --c: #ff6aa9; }
+[data-scene='botanical-point-lines'] { --c: #8ed35f; }
+[data-scene='tulip'] { --c: #ffc531; }
+[data-scene='pinkblue'] { --c: #2346f0; --on: #fff; --off: #1a35c4; }
+[data-scene='sunset-bouquet'] { --c: #ff8447; }
+[data-scene='love-heart'] { --c: #ffb8d2; }
+
+/* the bouquet builder takes the colour of its ribbon */
+[data-scene='bouquet'][data-ribbon='gold'] { --c: #ffc531; }
+[data-scene='bouquet'][data-ribbon='cream'] { --c: #ffe2b8; }
+[data-scene='bouquet'][data-ribbon='plum'] { --c: #7d3fd6; --on: #fff; --off: #5a24a8; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: var(--text); }
+button, input, textarea { font: inherit; }
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}

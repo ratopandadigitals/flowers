@@ -1,22 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-scene="tulip">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tulip Point-Lines</title>
-<style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
-  canvas:active{cursor:grabbing}
-  #home{position:fixed;top:14px;left:14px;z-index:10;padding:7px 14px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(14,14,18,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:rgba(255,255,255,.72);font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:none;transition:all .2s ease}
-  #home:hover{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.34)}
-  #hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:8;color:rgba(255,225,232,.55);font:11.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.05em;background:rgba(12,10,14,.55);border:1px solid rgba(255,255,255,.10);border-radius:999px;padding:6px 14px;pointer-events:none;white-space:nowrap}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Tulip Field | Bloomline</title>
+<!-- shown when a link is shared: run `node address.mjs https://your-address` once the site has one -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloomline">
+<meta property="og:title" content="Someone sent you flowers">
+<meta property="og:description" content="Open the link to see them bloom and read the card.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A bouquet of glowing flowers and the words: Someone sent you flowers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Kalam&family=Mukta:wght@400;600&family=Rozha+One&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="scene.css">
+<script src="embed.js"></script>
+<script src="stage.js"></script>
+<script src="lang.js"></script>
+<script src="ne.js"></script>
 </head>
 <body>
-<a id="home" href="index.html">&larr; Menu</a>
+<h1 class="sr">Tulip Field</h1>
+<a id="home" href="index.html">&larr; Bloomline</a>
 <canvas id="gl" aria-label="Field of animated tulips"></canvas>
-<div id="hint">Drag to orbit &middot; Scroll to zoom &middot; Space to pause</div>
+<script src="styles.js"></script>
 <script>
 
 const TAU = Math.PI * 2;
@@ -335,13 +348,13 @@ void main(){
   gl_PointSize = uPs * 6.5 / w;
   vC = vec4(aCol, uAlpha * (1.0 - 0.45*tip));
 }`;
-const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+const FS = `precision mediump float; varying vec4 vC; uniform float uRound; void main(){ if (uRound > 0.5) { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; } gl_FragColor = vC; }`;
 function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram();
 gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
 gl.linkProgram(prog); gl.useProgram(prog);
 const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
-const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair']) U[n] = gl.getUniformLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uRound']) U[n] = gl.getUniformLocation(prog, n);
 
 function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
 const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN) };
@@ -356,7 +369,7 @@ function bind(o) {
 let W, H, DPR;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+  W = Stage.w; H = Stage.h; cv.width = W * DPR; cv.height = H * DPR;
   gl.viewport(0, 0, cv.width, cv.height);
 }
 addEventListener('resize', resize); resize();
@@ -419,19 +432,23 @@ function frameLoop(now) {
 
   gl.disable(gl.BLEND); gl.depthMask(true);
   gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
-  bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+  Look.draw(gl, B.pts, PTS, bind, U);
 
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   gl.uniform1f(U.uAlpha, 0.2);
-  bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
+  if (Look.mode === 'classic') { bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n); }
   gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
-  bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
+  if (Look.hair) { bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n); }
   requestAnimationFrame(frameLoop);
 }
 requestAnimationFrame(frameLoop);
 </script>
 <script src="butterflies.js"></script>
+<script src="blossom.js"></script>
+<script src="qr.js"></script>
+<script src="cards.js"></script>
 <script src="cardDraw.js"></script>
 <script src="card.js"></script>
+<script src="scene.js"></script>
 </body>
 </html>
