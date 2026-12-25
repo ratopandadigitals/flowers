@@ -122,6 +122,7 @@ The bouquet page buttons:
 | `f.html` | Opens a short link. |
 | `functions/` | Saves and finds cards for short links. |
 | `share.jpg`, `address.mjs` | Preview picture, and the script that sets its address. |
+| `favicon.ico`, `favicon.svg`, `apple-touch-icon.png` | The flower shown on browser tabs and phone home screens. |
 | `card.js` | The card on every scene page: writing it, finishing it, and the page a shared link opens. |
 | `cardDraw.js` | Draws the finished picture. |
 | `stage.js` | Tells each scene how much room its flowers have. |
