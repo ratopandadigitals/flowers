@@ -15,8 +15,11 @@ Lang.add({
   'No time to arrange? These are finished. Open one, write the card and send it.':
     'सजाउने समय छैन? यी तयार छन्। एउटा खोल्नुहोस्, कार्ड लेख्नुहोस् र पठाउनुहोस्।',
   'Every bunch comes with a card': 'हरेक गुच्छासँग कार्ड आउँछ',
-  'Write it here and it goes straight onto your bouquet. Your words travel inside the link you share. They are not uploaded, and nobody has to sign up.':
-    'यहाँ लेख्नुहोस्, सिधै गुच्छामा जान्छ। तपाईंका शब्द पठाउने लिंकभित्रै हुन्छन्। कतै अपलोड हुँदैनन्, र कसैले खाता खोल्नु पर्दैन।',
+  'Write it here and it goes straight onto your bouquet. Your words are locked before they are saved, only the link opens them, and nobody has to sign up.':
+    'यहाँ लेख्नुहोस्, सिधै गुच्छामा जान्छ। तपाईंका शब्द लक गरेर मात्र राखिन्छ, लिंकले मात्र खुल्छ, र कसैले खाता खोल्नु पर्दैन।',
+  'Opening your flowers': 'फूल खुल्दैछ', 'Try again': 'फेरि प्रयास गर्नुहोस्', 'Pick flowers yourself': 'आफैं फूल छान्नुहोस्',
+  'These flowers are not here': 'यो फूल भेटिएन', 'Part of the link may be missing. Ask for it to be sent again.': 'लिंकको केही भाग छुटेको हुन सक्छ। फेरि पठाउन भन्नुहोस्।',
+  'The flowers could not open': 'फूल खुल्न सकेन', 'Check your internet connection.': 'इन्टरनेट जडान जाँच्नुहोस्।',
   'Put it on a bouquet': 'गुच्छामा राख्नुहोस्',
   '© 2026 Bloomera': '© २०२६ Bloomera',
   'Bouquet Builder': 'गुच्छा बनाउने', 'Botanical Lines': 'रेखाका फूल', 'Tulip Field': 'ट्युलिप बारी', 'Pink & Blue Lilies': 'गुलाबी र नीला लिली',
@@ -44,8 +47,9 @@ Lang.add({
   'The bud opens tomorrow, on {d}.': 'कोपिला भोलि, {d} मा फुल्छ।', 'The bud opens on {d}. {n} days to go.': 'कोपिला {d} मा फुल्छ। {n} दिन बाँकी।',
   'Send flowers back': 'फूल फिर्ता पठाउनुहोस्',
 
-  'Made by': 'निर्माता:', 'Buy me a momo': 'मलाई म:म खुवाउनुहोस्', 'Visit {n}': '{n} हेर्नुहोस्',
-  'Your link is free. It is ready {n} seconds after you open our site.': 'लिंक निःशुल्क छ। हाम्रो साइट खोलेको {n} सेकेन्डपछि तयार हुन्छ।',
+  'Back': 'फर्कनुहोस्', 'Made by': 'निर्माता:', 'Buy me a momo': 'मलाई म:म खुवाउनुहोस्', 'Visit {n}': '{n} हेर्नुहोस्',
+  'Your link is free. Look around our site for {n} seconds, then you come straight back to it.': 'लिंक निःशुल्क छ। {n} सेकेन्ड हाम्रो साइट हेर्नुहोस्, अनि आफैं लिंकमा फर्किनुहुन्छ।',
+  '{n} more seconds on our site and your link is ready.': 'हाम्रो साइट अझै {n} सेकेन्ड हेरेपछि लिंक तयार हुन्छ।',
   'Your link is ready in {n} seconds.': '{n} सेकेन्डमा तपाईंको लिंक तयार हुन्छ।', 'Your link is ready': 'लिंक तयार छ',
 
   /* builder */

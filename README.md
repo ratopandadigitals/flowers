@@ -71,7 +71,7 @@ The settings are at the top of `maker.js`:
 
 - `name` and `url`: who made the site. Shown in the footer, on opened cards and on saved pictures.
 - `momo`: the donation page linked from finished cards. Empty hides it there. The footer has its own link in `index.html`.
-- `wait`: people open the maker's site and get their link this many seconds later. `0` turns it off. Saving the picture never waits.
+- `wait`: the maker's site opens over the page for this many seconds, then closes by itself and shows the link. `0` turns it off. Saving the picture never waits.
 - `stats`: a [GoatCounter](https://www.goatcounter.com) code. Empty means nothing is counted. Only the page name, the screen width, the site someone came from, and these steps are sent: card finished, maker visited, link copied, flowers opened, donation page opened. Card words and names are never sent.
 
 ## Drawing styles
@@ -118,7 +118,9 @@ The bouquet page buttons:
 | `lang.js`, `ne.js` | Language switch, and the Nepali text. |
 | `maker.js` | The maker's credit, the visit before the link, and the visitor count. |
 | `qr.js` | Makes the QR code. |
-| `link.js` | Packs the card's words into one code in the link, and reads them back. |
+| `link.js` | Makes and reads the links, long and short. |
+| `f.html` | Opens a short link. |
+| `functions/` | Saves and finds cards for short links. |
 | `share.jpg`, `address.mjs` | Preview picture, and the script that sets its address. |
 | `card.js` | The card on every scene page: writing it, finishing it, and the page a shared link opens. |
 | `cardDraw.js` | Draws the finished picture. |
@@ -129,9 +131,9 @@ The bouquet page buttons:
 - The fonts (Shrikhand, Mukta, Rozha One, Kalam and Caveat) load from Google Fonts. Without a connection the pages use system fonts.
 - The pages need WebGL. Any current Chrome, Firefox, Safari or Edge has it.
 - `love-heart.html` draws its phrases with the fonts already on your system. A language whose script is missing (for example Thai on a bare Windows install) shows as boxes; the rest of the heart is unaffected.
-- Text typed into the card stays in the page link only. It is never sent to a server.
-- The words are hidden inside the link, so they cannot be read in a chat. This is not a lock: anyone who has the link can open the card.
-- The card text is not stored anywhere else. Keep the copied link if you want to keep the message.
+- Short links (`/f#...`): the card is locked in the browser (AES-GCM) and saved in a Cloudflare D1 database, bound to the Pages project as `DB`. The key is only in the link after the `#`, which browsers do not send, so the saved card cannot be read. Anyone who has the link can open the card.
+- If a card cannot be saved, for example without the database, the long link is given instead. It holds the whole card and needs nothing saved.
+- `python -m http.server` does not run `functions/`, so local copies give long links.
 
 ## Branches
 

@@ -349,8 +349,8 @@
         <h2>Ready to send</h2>
         <p>The link opens your flowers live and moving, with the card beside them. The printed card has a code that opens them too.</p>
         <div id="visit">
-          <a class="btn" id="visitGo" target="_blank" rel="noopener"></a>
-          <p id="visitSay" role="status"></p>
+          <button class="btn" type="button" id="visitGo"></button>
+          <p id="visitSay"></p>
         </div>
         <button class="btn" type="button" id="copy">Copy link</button>
         <button class="btn plain" type="button" id="share" hidden>Share</button>
@@ -371,36 +371,78 @@
     /* The link, and everything that holds it, comes after a short visit to the
        maker's site. Saving the picture does not wait. */
     const go = $('visitGo');
-    go.href = Maker.url;
     if (Maker.momo) $('momo').href = Maker.momo;
-    let clock = 0, canShare = false;
+    let canShare = false;
+
+    /* The short link is made while the visit runs. If it cannot be made, the
+       long one, which needs nothing saved, takes its place. */
+    let short = '', saved = '', making = false;
+    async function shorten() {
+      const p = card(), now = String(p);
+      if (making || (short && saved === now)) return;
+      short = ''; making = true; gate();
+      p.set('scene', location.pathname.split('/').pop().replace(/\.html$/, ''));
+      try { short = new URL('f#' + await Link.save(p), location.href).href; saved = now; }
+      catch (e) { console.info('Using the long link.', e.message); }
+      making = false; gate();
+    }
+    const best = () => short || shareLink();
     function gate() {
       const left = Maker.left(), shut = left > 0;
       $('visit').hidden = !shut;
+      $('copy').disabled = $('share').disabled = $('print').disabled = making;
       $('copy').hidden = $('look').hidden = shut;
       $('momo').hidden = shut || !Maker.momo;
       $('share').hidden = shut || !canShare;
       $('print').hidden = shut || !pic;
       $('print').parentNode.classList.toggle('one', $('print').hidden);
       go.textContent = T('Visit {n}', { n: Maker.name });
-      const text = Maker.begun() ? T('Your link is ready in {n} seconds.', { n: left })
-        : T('Your link is free. It is ready {n} seconds after you open our site.', { n: left });
-      // read out when it starts and when it is done, not every second
-      $('visitSay').setAttribute('aria-live', 'off');
-      if ($('visitSay').textContent !== text) $('visitSay').textContent = text;
-      if (!shut && clock) {
-        clearInterval(clock); clock = 0;
-        say($('copy'), 'Your link is ready');
-        if (done.open && !document.hidden) $('copy').focus();
-      }
-      return shut;
+      $('visitSay').textContent = Maker.begun() ? T('{n} more seconds on our site and your link is ready.', { n: left })
+        : T('Your link is free. Look around our site for {n} seconds, then you come straight back to it.', { n: left });
     }
-    function startClock() { if (!clock) clock = setInterval(gate, 250); }
+
+    /* The maker's site opens over this page, in the same tab, with the seconds
+       on top. When they are up it closes and the link is there. */
+    const tour = el('dialog', { id: 'tour' }, `
+      <div class="bar"><p></p><button class="btn" type="button">Back</button><i></i></div>`);
+    tour.setAttribute('aria-label', Maker.name);
+    document.body.appendChild(tour);
+    for (const type of ['keydown', 'wheel', 'touchstart', 'touchmove']) {
+      tour.addEventListener(type, e => e.stopPropagation(), { passive: true });
+    }
+    let clock = 0, last = 0;
+    function tick() {
+      const now = performance.now();
+      if (!document.hidden) Maker.spend(Math.min(1000, now - last));
+      last = now;
+      const left = Maker.left(), text = T('Your link is ready in {n} seconds.', { n: left });
+      const say = tour.querySelector('p');
+      if (say.textContent !== text) say.textContent = text;
+      tour.querySelector('i').style.transform = `scaleX(${1 - left / Maker.wait})`;
+      if (!left) tour.close();
+    }
     go.addEventListener('click', () => {
       if (!Maker.begun()) Maker.count('maker-visit', true);
-      Maker.begin(); startClock(); gate();
+      // the site may run its own pages, but not take this tab away from the card
+      const site = el('iframe', { title: Maker.name, referrerPolicy: 'origin' });
+      site.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+      site.src = Maker.url;
+      tour.appendChild(site);
+      tour.showModal();
+      shorten();
+      last = performance.now();
+      tick();
+      clock = setInterval(tick, 250);
     });
-    document.addEventListener('visibilitychange', () => { if (done.open) gate(); });
+    tour.querySelector('button').addEventListener('click', () => tour.close());
+    tour.addEventListener('close', () => {
+      clearInterval(clock);
+      tour.querySelector('iframe').remove();
+      gate();
+      if (Maker.left()) { go.focus(); return; }
+      say($('copy'), 'Your link is ready');
+      $('copy').focus();
+    });
     const finish = $('finish');
     finish.addEventListener('click', async () => {
       if (finish.disabled) return;
@@ -418,18 +460,20 @@
       $('save').hidden = !pic;
       const file = pic && new File([pic], Poster.fileName(words.to), { type: 'image/png' });
       canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
-      $('share').onclick = () => navigator.share({ files: [file], text: shareLink() }).catch(() => { /* closed */ });
+      $('share').onclick = () => navigator.share({ files: [file], text: best() }).catch(() => { /* closed */ });
       $('look').href = shareLink() + '&now=1';
-      if (gate() && Maker.begun()) startClock();
+      gate();
+      if (!Maker.left()) shorten();
       Maker.count('card-finished', true);
       done.showModal();
     });
     $('doneClose').addEventListener('click', () => done.close());
     done.addEventListener('click', e => { if (e.target === done) done.close(); });
     $('save').addEventListener('click', () => { Poster.download(pic, words.to); say($('save'), 'Saved'); });
-    /* The code on paper. A drawn signature is left out when it would make the
-       code too fine to scan. */
+    /* The code on paper. With the long link, a drawn signature is left out when
+       it would make the code too fine to scan. */
     function printLink() {
+      if (short) return short;
       const p = card();
       if (shareLink(p).length > 520) p.delete('g');
       return shareLink(p);
@@ -445,9 +489,9 @@
     });
     $('copy').addEventListener('click', async () => {
       let ok = true;
-      try { await navigator.clipboard.writeText(shareLink()); }
+      try { await navigator.clipboard.writeText(best()); }
       catch (e) {
-        const box = el('textarea', { value: shareLink() });
+        const box = el('textarea', { value: best() });
         done.appendChild(box); box.select();
         try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
         box.remove();

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-scene="bouquet">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Someone sent you flowers | Bloomera</title>
+<meta name="robots" content="noindex">
+<!-- the short link: finds the card and opens the flowers. The picture's address is set by address.mjs -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloomera">
+<meta property="og:title" content="Someone sent you flowers">
+<meta property="og:description" content="Open the link to see them bloom and read the card.">
+<meta property="og:image" content="https://bloomera.pages.dev/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A bouquet of glowing flowers and the words: Someone sent you flowers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://bloomera.pages.dev/share.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Rozha+One&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="theme.css">
+<script src="link.js"></script>
+<script src="lang.js"></script>
+<script src="ne.js"></script>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; box-sizing: border-box; text-align: center; background: var(--c); color: var(--on); font: 400 1.125rem/1.5 var(--text); }
+  h1 { margin: 0; font: 400 clamp(2.2rem, 7vw, 3.6rem)/1.05 var(--display); }
+  p { margin: 0; max-width: 34ch; }
+  #bud { width: 120px; aspect-ratio: 1; background: #000; animation: turn 5s linear infinite; }
+  @keyframes turn { to { transform: rotate(1turn); } }
+  a, button { min-height: 48px; padding: 10px 28px; border: 0; border-radius: 99px; background: #000; color: #fff; font: 600 1.0625rem/1.5 var(--text); text-decoration: none; cursor: pointer; }
+  [hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { #bud { animation: none; } }
+</style>
+</head>
+<body>
+<div id="bud" aria-hidden="true"></div>
+<h1 id="say" role="status">Opening your flowers</h1>
+<p id="why" hidden></p>
+<button type="button" id="again" hidden>Try again</button>
+<a id="own" href="index.html" hidden>Pick flowers yourself</a>
+<script src="blossom.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  $('bud').style.clipPath = Blossom.blossom(6, { depth: 0.24 });
+  const SCENES = ['bouquet', 'botanical-point-lines', 'tulip', 'pinkblue', 'sunset-bouquet', 'love-heart'];
+  function stop(title, why, again) {
+    $('bud').hidden = true;
+    $('say').textContent = T(title); $('why').textContent = T(why);
+    $('why').hidden = false; $('again').hidden = !again; $('own').hidden = again;
+  }
+  async function open() {
+    try {
+      const p = await Link.fetch(location.hash.slice(1)), scene = p && p.get('scene');
+      if (!SCENES.includes(scene)) return stop('These flowers are not here', 'Part of the link may be missing. Ask for it to be sent again.', false);
+      p.delete('scene');
+      location.replace(scene + '.html#' + Link.write(p));
+    } catch (e) { stop('The flowers could not open', 'Check your internet connection.', true); }
+  }
+  $('again').addEventListener('click', () => location.reload());
+  addEventListener('hashchange', () => location.reload());
+  open();
+})();
+</script>
+</body>
+</html>

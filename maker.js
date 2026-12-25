@@ -10,18 +10,16 @@
   };
 
   /* ---------- the visit ----------
-     The start time is kept until the tab closes, so coming back, reloading or
-     changing the card does not start the wait again. */
-  let start = 0;
-  try { start = +sessionStorage.getItem('visit') || 0; } catch (e) { /* private mode */ }
-  Maker.begin = () => {
-    if (start) return;
-    start = Date.now();
-    try { sessionStorage.setItem('visit', start); } catch (e) { /* private mode */ }
+     Only seconds with the site on screen count. They are kept until the tab
+     closes, so reloading or changing the card does not start the wait again. */
+  let seen = 0;
+  try { seen = +sessionStorage.getItem('seen') || 0; } catch (e) { /* private mode */ }
+  Maker.spend = ms => {
+    seen += ms;
+    try { sessionStorage.setItem('seen', Math.round(seen)); } catch (e) { /* private mode */ }
   };
-  Maker.left = () => !Maker.wait ? 0 : !start ? Maker.wait
-    : Math.min(Maker.wait, Math.max(0, Math.ceil(Maker.wait - (Date.now() - start) / 1000)));
-  Maker.begun = () => !!start;
+  Maker.left = () => Math.max(0, Math.ceil(Maker.wait - seen / 1000));
+  Maker.begun = () => seen > 0;
 
   /* ---------- the visitor count ----------
      Sends the page's file name and what was pressed, and nothing else. The part

@@ -58,7 +58,44 @@
     } catch (e) { return []; }
   }
 
+  /* ---------- the short link ----------
+     The card is locked here, in the browser, and saved under a name made from
+     the key. The key is only in the link after the #, which browsers never send
+     to a server, so the saved card cannot be read there. */
+  const LETTERS = '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', LONG = 10;
+  const b64 = list => btoa(String.fromCharCode(...list)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const hash = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  async function lock(key) {
+    const name = b64((await hash('card name ' + key)).slice(0, 12));
+    const aes = await crypto.subtle.importKey('raw', await hash('card key ' + key), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    return { name, how: { name: 'AES-GCM', iv: new Uint8Array(12) }, aes }; // each key locks one card only
+  }
+  async function save(params) {
+    let key = '';
+    while (key.length < LONG) {
+      const n = crypto.getRandomValues(new Uint8Array(1))[0];
+      if (n < LETTERS.length * 4) key += LETTERS[n % LETTERS.length];
+    }
+    const { name, how, aes } = await lock(key);
+    const data = new Uint8Array(await crypto.subtle.encrypt(how, aes, new TextEncoder().encode(String(new URLSearchParams(params)))));
+    const r = await fetch('api/card', { method: 'POST', body: name + '\n' + b64(data), signal: AbortSignal.timeout(5000) });
+    if (r.status !== 201) throw new Error('not saved: ' + r.status);
+    return key;
+  }
+
   window.Link = {
+    save,
+    /* the card behind a short link, or null when there is none */
+    async fetch(key) {
+      if (key.length !== LONG || [...key].some(c => !LETTERS.includes(c))) return null;
+      const { name, how, aes } = await lock(key);
+      const r = await fetch('api/card/' + name, { signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('not found: ' + r.status);
+      const raw = atob((await r.text()).replace(/-/g, '+').replace(/_/g, '/'));
+      const open = await crypto.subtle.decrypt(how, aes, Uint8Array.from(raw, c => c.charCodeAt(0)));
+      return new URLSearchParams(new TextDecoder().decode(open));
+    },
     /* everything in the page's own link, whichever way it was written */
     read() {
       const p = new URLSearchParams(location.hash.slice(1)), code = p.get('c');
