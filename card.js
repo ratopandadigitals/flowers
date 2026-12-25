@@ -357,6 +357,7 @@
           <button class="btn plain" type="button" id="print">Print card</button>
         </div>
         <a id="look" target="_blank" rel="noopener">See what they will see</a>
+        <a class="momo" id="momo" target="_blank" rel="noopener">Buy me a momo</a>
       </div>`);
     done.setAttribute('aria-label', 'Your finished card');
     document.body.appendChild(done);
@@ -369,11 +370,13 @@
        maker's site. Saving the picture does not wait. */
     const go = $('visitGo');
     go.href = Maker.url;
+    if (Maker.momo) $('momo').href = Maker.momo;
     let clock = 0, canShare = false;
     function gate() {
       const left = Maker.left(), shut = left > 0;
       $('visit').hidden = !shut;
       $('copy').hidden = $('look').hidden = shut;
+      $('momo').hidden = shut || !Maker.momo;
       $('share').hidden = shut || !canShare;
       $('print').hidden = shut || !pic;
       $('print').parentNode.classList.toggle('one', $('print').hidden);

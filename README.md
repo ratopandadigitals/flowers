@@ -70,8 +70,9 @@ node address.mjs https://your-address
 The settings are at the top of `maker.js`:
 
 - `name` and `url`: who made the site. Shown in the footer, on opened cards and on saved pictures.
+- `momo`: the donation page linked from finished cards. Empty hides it there. The footer has its own link in `index.html`.
 - `wait`: people open the maker's site and get their link this many seconds later. `0` turns it off. Saving the picture never waits.
-- `stats`: a [GoatCounter](https://www.goatcounter.com) code. Empty means nothing is counted. Only the page name, the screen width, the site someone came from, and these steps are sent: card finished, maker visited, link copied, flowers opened. Card words and names are never sent.
+- `stats`: a [GoatCounter](https://www.goatcounter.com) code. Empty means nothing is counted. Only the page name, the screen width, the site someone came from, and these steps are sent: card finished, maker visited, link copied, flowers opened, donation page opened. Card words and names are never sent.
 
 ## Drawing styles
 

@@ -4,6 +4,7 @@
   const Maker = window.Maker = {
     name: 'Rato Panda Digitals',
     url: 'https://www.ratopandadigitals.com.np/?utm_source=bloomera',
+    momo: 'https://buymemomo.com/ratopandadigitals', // donations. Empty hides the link on finished cards.
     wait: 30,  // seconds before the link is ready. 0 turns the visit off.
     stats: 'bloomera'  // your GoatCounter code: "abc" for abc.goatcounter.com. Empty is off.
   };
@@ -36,6 +37,7 @@
     const p = new URLSearchParams({ p: event ? what : '/' + what, t: what, r: from, e: !!event, s: screen.width, rnd: Math.random().toString(36).slice(2, 7) });
     new Image().src = 'https://' + Maker.stats + '.goatcounter.com/count?' + p;
   };
+  document.addEventListener('click', e => { if (e.target.closest('a.momo')) Maker.count('momo', true); });
   const link = new URLSearchParams(location.hash.slice(1));
   const sent = link.get('e') !== '1' && ['to', 'from', 'm', 'g', 'b'].some(k => link.has(k));
   Maker.count(page + (sent ? '/sent' : ''));

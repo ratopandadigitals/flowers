@@ -44,7 +44,7 @@ Lang.add({
   'The bud opens tomorrow, on {d}.': 'कोपिला भोलि, {d} मा फुल्छ।', 'The bud opens on {d}. {n} days to go.': 'कोपिला {d} मा फुल्छ। {n} दिन बाँकी।',
   'Send flowers back': 'फूल फिर्ता पठाउनुहोस्',
 
-  'Made by': 'निर्माता:', 'Visit {n}': '{n} हेर्नुहोस्',
+  'Made by': 'निर्माता:', 'Buy me a momo': 'मलाई म:म खुवाउनुहोस्', 'Visit {n}': '{n} हेर्नुहोस्',
   'Your link is free. It is ready {n} seconds after you open our site.': 'लिंक निःशुल्क छ। हाम्रो साइट खोलेको {n} सेकेन्डपछि तयार हुन्छ।',
   'Your link is ready in {n} seconds.': '{n} सेकेन्डमा तपाईंको लिंक तयार हुन्छ।', 'Your link is ready': 'लिंक तयार छ',
 
