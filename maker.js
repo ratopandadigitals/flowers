@@ -5,7 +5,7 @@
     name: 'Rato Panda Digitals',
     url: 'https://www.ratopandadigitals.com.np/?utm_source=bloomera',
     wait: 30,  // seconds before the link is ready. 0 turns the visit off.
-    stats: ''  // your GoatCounter code: "abc" for abc.goatcounter.com. Empty is off.
+    stats: 'bloomera'  // your GoatCounter code: "abc" for abc.goatcounter.com. Empty is off.
   };
 
   /* ---------- the visit ----------
