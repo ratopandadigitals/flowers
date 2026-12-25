@@ -205,6 +205,11 @@ html[lang='ne'] :is(h1, h2, .closed .for, .paper .to) { line-height: 1.35 !impor
 #done .btn.plain { background: #ececec; color: #000; }
 #done .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #done .two .btn { padding: 8px 10px; }
+#done .two.one { grid-template-columns: 1fr; }
+#done [hidden] { display: none; }
+#visit { display: grid; gap: 8px; text-align: center; }
+#done #visitGo { justify-self: stretch; color: #fff; padding: 8px 20px; font-size: 1.125rem; text-decoration: none; }
+#done #visitSay { margin: 0; font-variant-numeric: tabular-nums; }
 #done a { justify-self: center; padding: 10px; color: #000; font-size: 1.0625rem; font-weight: 600; text-underline-offset: 4px; }
 #doneClose { position: absolute; top: 12px; right: 12px; background: #000; color: #fff; z-index: 1; }
 
@@ -212,6 +217,8 @@ html[lang='ne'] :is(h1, h2, .closed .for, .paper .to) { line-height: 1.35 !impor
 .sent, .sent body { background: var(--c) !important; }
 .sent #home { background: none; padding-left: 0; font-size: 1.65rem; left: clamp(20px, 4vw, 64px); }
 .sent #home svg { display: none; }
+.made { position: absolute; top: 14px; right: clamp(20px, 4vw, 64px); margin: 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 5px; line-height: 1.25; }
+.made a { color: inherit; font-weight: 600; padding: 10px 0; text-underline-offset: 4px; }
 .sent body::before, .sent body::after { display: none; }
 .sent body > canvas { clip-path: var(--stage-shape); }
 .sent body > canvas { transition: clip-path 1.3s ease-in-out; }
@@ -257,6 +264,9 @@ html[lang='ne'] :is(h1, h2, .closed .for, .paper .to) { line-height: 1.35 !impor
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .extra h2 { font-size: 1.1rem; }
   #palette button { font-size: 0.8125rem; letter-spacing: -0.01em; }
+  .made { font-size: 0.9rem; flex-direction: column; align-items: flex-end; justify-content: center; top: 10px; }
+  .made a { padding: 0 0 8px; position: relative; }
+  .made a::after { content: ''; position: absolute; inset: -14px -8px -8px; }
   .closed { justify-items: center; text-align: center; gap: 10px; }
   .closed .for { font-size: 2.4rem; }
   .building .letter { margin: 22px 10px 14px; }

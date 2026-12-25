@@ -106,6 +106,10 @@
     $('.from').textContent = T('with love') + (words.from.trim() ? ', ' + words.from.trim() : '');
     if (words.g) $('.paper').appendChild(Cards.svg(Cards.unpack(words.g), T('Signature')));
     setHand($('.paper'));
+    const made = el('p', { className: 'made' }, `<span>Made by</span> <a target="_blank" rel="noopener"></a>`);
+    made.lastChild.textContent = Maker.name;
+    made.lastChild.href = Maker.url;
+    page.appendChild(made);
     document.body.prepend(page);
     const grow = blossoms($('.letter'));
 
@@ -146,6 +150,7 @@
       const open = () => {
         clearInterval(beat);
         canvas.removeEventListener('click', open);
+        Maker.count('flowers-opened', true);
         if (!quiet) Cards.chime();
         root.classList.add('open');
         shape();
@@ -341,6 +346,10 @@
       <div class="say">
         <h2>Ready to send</h2>
         <p>The link opens your flowers live and moving, with the card beside them. The printed card has a code that opens them too.</p>
+        <div id="visit">
+          <a class="btn" id="visitGo" target="_blank" rel="noopener"></a>
+          <p id="visitSay" role="status"></p>
+        </div>
         <button class="btn" type="button" id="copy">Copy link</button>
         <button class="btn plain" type="button" id="share" hidden>Share</button>
         <div class="two">
@@ -355,6 +364,38 @@
       done.addEventListener(type, e => e.stopPropagation(), { passive: true });
     }
     let pic = null, src = '';
+
+    /* The link, and everything that holds it, comes after a short visit to the
+       maker's site. Saving the picture does not wait. */
+    const go = $('visitGo');
+    go.href = Maker.url;
+    let clock = 0, canShare = false;
+    function gate() {
+      const left = Maker.left(), shut = left > 0;
+      $('visit').hidden = !shut;
+      $('copy').hidden = $('look').hidden = shut;
+      $('share').hidden = shut || !canShare;
+      $('print').hidden = shut || !pic;
+      $('print').parentNode.classList.toggle('one', $('print').hidden);
+      go.textContent = T('Visit {n}', { n: Maker.name });
+      const text = Maker.begun() ? T('Your link is ready in {n} seconds.', { n: left })
+        : T('Your link is free. It is ready {n} seconds after you open our site.', { n: left });
+      // read out when it starts and when it is done, not every second
+      $('visitSay').setAttribute('aria-live', 'off');
+      if ($('visitSay').textContent !== text) $('visitSay').textContent = text;
+      if (!shut && clock) {
+        clearInterval(clock); clock = 0;
+        say($('copy'), 'Your link is ready');
+        if (done.open && !document.hidden) $('copy').focus();
+      }
+      return shut;
+    }
+    function startClock() { if (!clock) clock = setInterval(gate, 250); }
+    go.addEventListener('click', () => {
+      if (!Maker.begun()) Maker.count('maker-visit', true);
+      Maker.begin(); startClock(); gate();
+    });
+    document.addEventListener('visibilitychange', () => { if (done.open) gate(); });
     const finish = $('finish');
     finish.addEventListener('click', async () => {
       if (finish.disabled) return;
@@ -369,11 +410,13 @@
         src = URL.createObjectURL(pic);
         box.appendChild(el('img', { src, alt: T('Your flowers with the card') }));
       }
-      $('save').hidden = $('print').hidden = !pic;
+      $('save').hidden = !pic;
       const file = pic && new File([pic], Poster.fileName(words.to), { type: 'image/png' });
-      $('share').hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
+      canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
       $('share').onclick = () => navigator.share({ files: [file], text: shareLink() }).catch(() => { /* closed */ });
       $('look').href = shareLink() + '&now=1';
+      if (gate() && Maker.begun()) startClock();
+      Maker.count('card-finished', true);
       done.showModal();
     });
     $('doneClose').addEventListener('click', () => done.close());
@@ -405,6 +448,7 @@
         try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
         box.remove();
       }
+      if (ok) Maker.count('link-copied', true);
       say($('copy'), ok ? 'Link copied' : 'Could not copy');
     });
   }

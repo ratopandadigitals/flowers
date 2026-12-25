@@ -65,6 +65,14 @@ its full address. Once the site is online, run this once and publish again:
 node address.mjs https://your-address
 ```
 
+## Maker, visit and visitor count
+
+The settings are at the top of `maker.js`:
+
+- `name` and `url`: who made the site. Shown in the footer, on opened cards and on saved pictures.
+- `wait`: people open the maker's site and get their link this many seconds later. `0` turns it off. Saving the picture never waits.
+- `stats`: a [GoatCounter](https://www.goatcounter.com) code. Empty means nothing is counted. Only the page name, the screen width, the site someone came from, and these steps are sent: card finished, maker visited, link copied, flowers opened. Card words and names are never sent.
+
 ## Drawing styles
 
 Classic, Fine lines, Dots and Glow work on every flower. Sunset Tulips has the
@@ -107,6 +115,7 @@ The bouquet page buttons:
 | `flowers.js` | How the Botanical Lines flowers are built. The builder uses them too. |
 | `cards.js` | Occasions and their messages, handwriting, the signature and the opening sound. |
 | `lang.js`, `ne.js` | Language switch, and the Nepali text. |
+| `maker.js` | The maker's credit, the visit before the link, and the visitor count. |
 | `qr.js` | Makes the QR code. |
 | `share.jpg`, `address.mjs` | Preview picture, and the script that sets its address. |
 | `card.js` | The card on every scene page: writing it, finishing it, and the page a shared link opens. |
@@ -118,7 +127,7 @@ The bouquet page buttons:
 - The fonts (Shrikhand, Mukta, Rozha One, Kalam and Caveat) load from Google Fonts. Without a connection the pages use system fonts.
 - The pages need WebGL. Any current Chrome, Firefox, Safari or Edge has it.
 - `love-heart.html` draws its phrases with the fonts already on your system. A language whose script is missing (for example Thai on a bare Windows install) shows as boxes; the rest of the heart is unaffected.
-- Text typed into the card stays in the page link only. Nothing is sent to a server.
+- Text typed into the card stays in the page link only. It is never sent to a server.
 - The card text is not stored anywhere else. Keep the copied link if you want to keep the message.
 
 ## Branches

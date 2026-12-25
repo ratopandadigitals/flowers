@@ -80,7 +80,7 @@
 
   async function make(words) {
     try {
-      if (document.fonts) await Promise.all(['60px Shrikhand', '40px Mukta', '500 40px Caveat', '40px Kalam', '60px "Rozha One"'].map(f => document.fonts.load(f, 'Aअ')));
+      if (document.fonts) await Promise.all(['60px Shrikhand', '40px Mukta', '600 24px Mukta', '500 40px Caveat', '40px Kalam', '60px "Rozha One"'].map(f => document.fonts.load(f, 'Aअ')));
       const css = getComputedStyle(root);
       const colour = css.getPropertyValue('--c').trim(), on = css.getPropertyValue('--on').trim();
       const hand = Cards.HANDS[words.h] || Cards.HANDS.print;
@@ -144,7 +144,9 @@
       }
       g.textAlign = 'center'; g.fillStyle = on;
       g.font = '34px ' + DISPLAY;
-      g.fillText('Bloomera', W / 2, H - 38);
+      g.fillText('Bloomera', W / 2, H - 56);
+      g.font = '600 24px Mukta, "Segoe UI", sans-serif';
+      g.fillText(T('Made by') + ' ' + Maker.name, W / 2, H - 22);
       return await new Promise(r => out.toBlob(r, 'image/png'));
     } catch (e) {
       console.error(e);
