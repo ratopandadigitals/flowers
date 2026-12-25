@@ -144,7 +144,7 @@
       }
       g.textAlign = 'center'; g.fillStyle = on;
       g.font = '34px ' + DISPLAY;
-      g.fillText('Bloomline', W / 2, H - 38);
+      g.fillText('Bloomera', W / 2, H - 38);
       return await new Promise(r => out.toBlob(r, 'image/png'));
     } catch (e) {
       console.error(e);

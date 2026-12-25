@@ -1,4 +1,4 @@
-# Bloomline
+# Bloomera
 
 Point-line flowers drawn in the browser with WebGL. There is no build step
 and no library to install. Open a page and the flowers grow.

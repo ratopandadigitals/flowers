@@ -2,7 +2,7 @@
    written on the page. See lang.js. */
 Lang.add({
   /* landing */
-  'Bloomline: pick flowers, send a link': 'Bloomline: फूल छान्नुहोस्, लिंक पठाउनुहोस्',
+  'Bloomera: pick flowers, send a link': 'Bloomera: फूल छान्नुहोस्, लिंक पठाउनुहोस्',
   'Skip to content': 'मुख्य सामग्रीमा जानुहोस्', 'Occasions': 'अवसर', 'Ready-made': 'तयारी फूल', 'Card': 'कार्ड',
   'Pick flowers,': 'फूल छान्नुहोस्,', 'send a link': 'लिंक पठाउनुहोस्',
   'Build a bouquet from live 3D flowers, drawn in points and fine lines. Write the card, then share it. There is nothing to install.':
@@ -18,7 +18,7 @@ Lang.add({
   'Write it here and it goes straight onto your bouquet. Your words travel inside the link you share. They are not uploaded, and nobody has to sign up.':
     'यहाँ लेख्नुहोस्, सिधै गुच्छामा जान्छ। तपाईंका शब्द पठाउने लिंकभित्रै हुन्छन्। कतै अपलोड हुँदैनन्, र कसैले खाता खोल्नु पर्दैन।',
   'Put it on a bouquet': 'गुच्छामा राख्नुहोस्',
-  '© 2026 Bloomline. Works in any current browser.': '© २०२६ Bloomline. हालका सबै ब्राउजरमा चल्छ।',
+  '© 2026 Bloomera. Works in any current browser.': '© २०२६ Bloomera. हालका सबै ब्राउजरमा चल्छ।',
   'Bouquet Builder': 'गुच्छा बनाउने', 'Botanical Lines': 'रेखाका फूल', 'Tulip Field': 'ट्युलिप बारी', 'Pink & Blue Lilies': 'गुलाबी र नीला लिली',
   'Sunset Tulips': 'साँझका ट्युलिप', 'Love Heart': 'मायाको मुटु',
   'Lily, rose, spider lily, sunflower, lavender, hydrangea and a mixed bunch.': 'लिली, गुलाब, स्पाइडर लिली, सूर्यमुखी, ल्याभेन्डर, हाइड्रेन्जिया र मिश्रित गुच्छा।',
@@ -60,7 +60,7 @@ Lang.add({
   'Drag to turn': 'घुमाउन तान्नुहोस्', 'Drag to turn, scroll to zoom': 'घुमाउन तान्नुहोस्, नजिक ल्याउन स्क्रोल गर्नुहोस्',
   'Drag to turn. Tap to call the butterflies.': 'घुमाउन तान्नुहोस्। पुतली बोलाउन छुनुहोस्।',
   'Drag to turn, scroll to zoom. Click to call the butterflies.': 'घुमाउन तान्नुहोस्, नजिक ल्याउन स्क्रोल गर्नुहोस्। पुतली बोलाउन क्लिक गर्नुहोस्।',
-  'Turn by itself': 'आफैं घुम्ने', 'Land on petals': 'फूलमा बसाल्नुहोस्', 'Scatter': 'उडाउनुहोस्', 'Twinkle': 'झिलमिल', 'Back to Bloomline': 'Bloomline मा फर्कनुहोस्',
+  'Turn by itself': 'आफैं घुम्ने', 'Land on petals': 'फूलमा बसाल्नुहोस्', 'Scatter': 'उडाउनुहोस्', 'Twinkle': 'झिलमिल', 'Back to Bloomera': 'Bloomera मा फर्कनुहोस्',
 
   /* occasions */
   'Birthday': 'जन्मदिन', 'Love': 'माया', 'Thank you': 'धन्यवाद', 'Sorry': 'माफी', 'Get well': 'स्वास्थ्य लाभ', 'For Mum': 'आमालाई', 'Dashain': 'दशैं', 'Tihar': 'तिहार',

@@ -8,8 +8,8 @@
   canvas.setAttribute('role', 'img');
 
   const home = document.getElementById('home');
-  home.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Bloomline';
-  home.setAttribute('aria-label', 'Back to Bloomline');
+  home.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Bloomera';
+  home.setAttribute('aria-label', 'Back to Bloomera');
 
   // chosen buttons say so to screen readers too
   const sync = el => el.setAttribute('aria-pressed', el.classList.contains('active'));

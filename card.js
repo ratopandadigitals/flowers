@@ -77,7 +77,7 @@
     if (tools) tools.remove();
     const who = words.to.trim() || T('you');
     const title = T('Flowers for {n}', { n: who });
-    document.title = title + ' | Bloomline';
+    document.title = title + ' | Bloomera';
     document.querySelector('h1.sr').textContent = title;
 
     const page = el('main', { id: 'sent' }, `
