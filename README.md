@@ -118,6 +118,7 @@ The bouquet page buttons:
 | `lang.js`, `ne.js` | Language switch, and the Nepali text. |
 | `maker.js` | The maker's credit, the visit before the link, and the visitor count. |
 | `qr.js` | Makes the QR code. |
+| `link.js` | Packs the card's words into one code in the link, and reads them back. |
 | `share.jpg`, `address.mjs` | Preview picture, and the script that sets its address. |
 | `card.js` | The card on every scene page: writing it, finishing it, and the page a shared link opens. |
 | `cardDraw.js` | Draws the finished picture. |
@@ -129,6 +130,7 @@ The bouquet page buttons:
 - The pages need WebGL. Any current Chrome, Firefox, Safari or Edge has it.
 - `love-heart.html` draws its phrases with the fonts already on your system. A language whose script is missing (for example Thai on a bare Windows install) shows as boxes; the rest of the heart is unaffected.
 - Text typed into the card stays in the page link only. It is never sent to a server.
+- The words are hidden inside the link, so they cannot be read in a chat. This is not a lock: anyone who has the link can open the card.
 - The card text is not stored anywhere else. Keep the copied link if you want to keep the message.
 
 ## Branches

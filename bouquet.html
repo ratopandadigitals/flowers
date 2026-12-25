@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="scene.css">
 <script src="embed.js"></script>
 <script src="stage.js"></script>
+<script src="link.js"></script>
 <script src="lang.js"></script>
 <script src="ne.js"></script>
 <script src="maker.js"></script>
@@ -611,7 +612,7 @@ const ribbonsRow = document.getElementById('ribbons');
 const rgb = c => 'rgb(' + c.map(v => Math.round(v * 255)).join(',') + ')';
 
 /* the flowers, paper and ribbon go into the link. card.js adds the words. */
-let touched = new URLSearchParams(location.hash.slice(1)).has('b'); // chosen by hand, so an occasion leaves it alone
+let touched = Link.read().has('b'); // chosen by hand, so an occasion leaves it alone
 window.SceneOccasion = ([flowers, paper, ribbon]) => {
   if (touched) return;
   Object.assign(state, { flowers: flowers.split(','), paper, ribbon });
@@ -623,7 +624,7 @@ window.SceneLink = p => {
   p.set('r', state.ribbon);
 };
 (function readLink() {
-  const p = new URLSearchParams(location.hash.slice(1));
+  const p = Link.read();
   const list = (p.get('b') || '').split(',').filter(k => SPECIES[k]).slice(0, MAX);
   if (list.length) state.flowers = list;
   else if (p.get('e') === '1' && p.has('p')) state.flowers = []; // cleared, then refreshed

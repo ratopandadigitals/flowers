@@ -23,6 +23,7 @@
 <style>body, #gl { touch-action: none; }</style>
 <script src="embed.js"></script>
 <script src="stage.js"></script>
+<script src="link.js"></script>
 <script src="lang.js"></script>
 <script src="ne.js"></script>
 <script src="maker.js"></script>
@@ -259,7 +260,7 @@ document.getElementById('ui').addEventListener('click', e => {
 
 // Load initial flower and unfurl on page open
 // a shared link says which flower was chosen
-const sharedFlower = new URLSearchParams(location.hash.slice(1)).get('f');
+const sharedFlower = Link.read().get('f');
 applyFlowerGeometry(FLOWER_META[sharedFlower] ? sharedFlower : 'lily');
 window.SceneLink = p => p.set('f', bloom.pendingKey || currentFlower);
 bloom.phase = 'opening';

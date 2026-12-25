@@ -5,7 +5,7 @@
 (function () {
   const LABELS = { classic: 'Classic', lines: 'Fine lines', dots: 'Dots', glow: 'Glow' };
   const STRIDE = 11; // position 3, colour 3, direction 3, seed, tip
-  const asked = new URLSearchParams(location.hash.slice(1)).get('s');
+  const asked = Link.read().get('s');
   let mode = LABELS[asked] ? asked : 'classic';
   const listeners = [];
 

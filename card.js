@@ -5,7 +5,8 @@
 
    The card lives in the page link only: to, from, m (message), h (handwriting),
    g (signature), d (the day it opens) and l (language). `e=1` marks the maker's
-   own address, so a refresh keeps the tools. The link to send leaves it out.
+   own address, so a refresh keeps the tools. The link to send leaves it out,
+   and hides the words in one code (link.js).
    A scene can add its own choices to the link with window.SceneLink. */
 (function () {
   const root = document.documentElement;
@@ -16,7 +17,7 @@
   const MAX_WORDS = 160;
   const tools = document.getElementById('tools');
 
-  const link = new URLSearchParams(location.hash.slice(1));
+  const link = Link.read();
   const KEYS = ['to', 'from', 'm', 'h', 'g', 'd'];
   const words = {};
   for (const k of KEYS) words[k] = link.get(k) || '';
@@ -57,15 +58,16 @@
     };
   }
 
-  function shareLink() {
+  function card() {
     const p = new URLSearchParams();
     if (window.SceneLink) window.SceneLink(p);
     if (window.Look && Look.mode !== 'classic') p.set('s', Look.mode);
     for (const k of KEYS) if (words[k].trim()) p.set(k, words[k].trim());
     if (Lang.now !== 'en') p.set('l', Lang.now);
     if (!['b', 'to', 'from', 'm', 'g'].some(k => p.has(k))) p.set('m', ' ');
-    return location.origin + location.pathname + '#' + p;
+    return p;
   }
+  const shareLink = (p = card()) => location.origin + location.pathname + '#' + Link.write(p);
 
   if (sent) opened(); else making();
 
@@ -210,7 +212,7 @@
       grow(words.to.length + words.from.length + words.m.length);
       clearTimeout(timer);
       timer = setTimeout(() => {
-        const p = shareLink().split('#')[1].replace(/(^|&)m=\+$/, '');
+        const p = String(card()).replace(/(^|&)m=\+$/, '');
         try { history.replaceState(null, '', '#e=1' + (p ? '&' + p : '')); } catch (e) { /* file:// */ }
       }, 250);
     }
@@ -425,13 +427,12 @@
     $('doneClose').addEventListener('click', () => done.close());
     done.addEventListener('click', e => { if (e.target === done) done.close(); });
     $('save').addEventListener('click', () => { Poster.download(pic, words.to); say($('save'), 'Saved'); });
-    /* The code on paper. Plain letters in place of %E0 codes keep it small, and
-       a drawn signature is left out when it would make the code too fine to scan. */
+    /* The code on paper. A drawn signature is left out when it would make the
+       code too fine to scan. */
     function printLink() {
-      const [page, hash] = shareLink().split('#'), p = new URLSearchParams(hash);
-      const plain = () => page + '#' + [...p].map(([k, v]) => k + '=' + v.replace(/[%&+#\s]/g, encodeURIComponent)).join('&');
-      if (new TextEncoder().encode(plain()).length > 520) p.delete('g');
-      return plain();
+      const p = card();
+      if (shareLink(p).length > 520) p.delete('g');
+      return shareLink(p);
     }
     $('print').addEventListener('click', async () => {
       let sheet = $('sheet');

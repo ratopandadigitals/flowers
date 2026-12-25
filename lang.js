@@ -5,7 +5,7 @@
   const NE = {};
   let store = '';
   try { store = localStorage.getItem('lang') || ''; } catch (e) { /* private mode */ }
-  const asked = new URLSearchParams(location.hash.slice(1)).get('l');
+  const asked = Link.read().get('l');
   const lang = (asked || store) === 'ne' ? 'ne' : 'en';
 
   const T = (text, fill) => {

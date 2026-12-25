@@ -38,7 +38,7 @@
     new Image().src = 'https://' + Maker.stats + '.goatcounter.com/count?' + p;
   };
   document.addEventListener('click', e => { if (e.target.closest('a.momo')) Maker.count('momo', true); });
-  const link = new URLSearchParams(location.hash.slice(1));
+  const link = Link.read();
   const sent = link.get('e') !== '1' && ['to', 'from', 'm', 'g', 'b'].some(k => link.has(k));
   Maker.count(page + (sent ? '/sent' : ''));
 })();
