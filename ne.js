@@ -18,7 +18,7 @@ Lang.add({
   'Write it here and it goes straight onto your bouquet. Your words travel inside the link you share. They are not uploaded, and nobody has to sign up.':
     'यहाँ लेख्नुहोस्, सिधै गुच्छामा जान्छ। तपाईंका शब्द पठाउने लिंकभित्रै हुन्छन्। कतै अपलोड हुँदैनन्, र कसैले खाता खोल्नु पर्दैन।',
   'Put it on a bouquet': 'गुच्छामा राख्नुहोस्',
-  '© 2026 Bloomera. Works in any current browser.': '© २०२६ Bloomera. हालका सबै ब्राउजरमा चल्छ।',
+  '© 2026 Bloomera': '© २०२६ Bloomera',
   'Bouquet Builder': 'गुच्छा बनाउने', 'Botanical Lines': 'रेखाका फूल', 'Tulip Field': 'ट्युलिप बारी', 'Pink & Blue Lilies': 'गुलाबी र नीला लिली',
   'Sunset Tulips': 'साँझका ट्युलिप', 'Love Heart': 'मायाको मुटु',
   'Lily, rose, spider lily, sunflower, lavender, hydrangea and a mixed bunch.': 'लिली, गुलाब, स्पाइडर लिली, सूर्यमुखी, ल्याभेन्डर, हाइड्रेन्जिया र मिश्रित गुच्छा।',
